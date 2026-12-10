@@ -50,11 +50,13 @@ th:first-child,td:first-child{text-align:left}td:first-child{font-weight:600}
 circle[data-l]{transition:stroke-width .15s,opacity .15s}circle.act{stroke-width:28}
 .pl{flex:1;min-width:170px}.pl div{display:flex;align-items:center;gap:8px;padding:6px 0}.pl u{width:10px;height:10px;border-radius:50%;flex:none}.pl em{margin-left:auto;font-style:normal;color:var(--mu)}
 .ax{fill:var(--mu);font-size:10px}
+select{font:inherit;font-size:13px;color:var(--tx);background:var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a3a9d0'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--edge);border-radius:999px;padding:8px 36px 8px 16px;-webkit-appearance:none;appearance:none;cursor:pointer;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}option{background:#141a30;color:#eef0ff}.dl{font-size:12px!important;width:84px!important}
 @media(max-width:520px){.kp .k:last-child{grid-column:1/-1}h1{font-size:23px}}
 </style></head><body><div class="w">
 <header><div><h1>Warranty & KPI Dashboard</h1><div class="sub" id="sub"><i class="dot"></i>MT Lab · <span id="stat">Connecting to Google Sheets…</span></div></div><button id="rf">↻ Refresh</button></header>
 <div class="row big" id="tabs"></div>
 <div class="row"><div class="lab">EMPLOYEE</div><div class="row" style="margin:0" id="ep"></div></div>
+<div class="row" id="lotrow" style="display:none"><div class="lab">LOT</div><select id="selLot" aria-label="Lot"></select><div class="lab" style="width:auto;margin-left:12px">DATE</div><select id="selDate" aria-label="Date"></select></div>
 <div class="kp" id="kp"></div>
 <div class="g"><div class="card"><h2 id="t1"></h2><div id="c1"></div><div class="lg" id="l1"></div></div>
 <div class="card"><h2 id="t2"></h2><div id="c2"></div><div class="lg" id="l2"></div></div></div>
@@ -63,7 +65,7 @@ circle[data-l]{transition:stroke-width .15s,opacity .15s}circle.act{stroke-width
 <div class="note" id="nt">Every figure is read from the Dashboard tab of your Google Sheet. Open this page from its claude.ai link with the Google Sheets connector.</div>
 </div><div id="tip"></div>
 <script>
-let DASH=null,tab="warranty",emp="All",sk="k",asc=true,LOADED=false;
+let DASH=null,tab="warranty",emp="All",sk="k",asc=true,LOADED=false,selLot="All",selDate="All";
 const $=id=>document.getElementById(id);
 const T=v=>String(v==null?"":v).trim(),U=v=>T(v).toUpperCase();
 const num=v=>{const x=parseFloat(String(v).replace(/[%,]/g,""));return isNaN(x)?null:x};
@@ -73,9 +75,9 @@ const NAMES={warranty:"Warranty",pending:"Pending stock",stock:"Stock checking",
 const COLS={
 warranty:[["n","Employee"],["a","Assigned"],["c","Delivered"],["o","Open"],["r","Completion"],["avg","Avg close"],["ot","On-time"],["pd","Avg pending"],["s","Score"],["k","Rank"]],
 pending:[["n","Employee"],["a","Assigned"],["c","Completed"],["o","Pending"],["r","Completion"],["avg","Avg close"],["s","Score"],["k","Rank"]],
-stock:[["n","Employee"],["a","Assigned"],["c","Completed"],["o","Pending"],["r","Completion"],["s","Score"],["k","Rank"]],
+stock:[["n","Employee"],["c","Checked"],["sh","Share"],["d","Days worked"],["avg","Avg / day"],["s","Score"],["k","Rank"]],
 cum:[["n","Employee"],["w","Warranty score"],["p","Pending stock score"],["st","Stock checking score"],["s","Overall score"],["k","Rank"]]};
-const PCT=new Set(["r","ot","s","w","p","st"]);
+const PCT=new Set(["r","ot","s","w","p","st","sh"]);
 function parseDash(v){const g=(r,c)=>T((v[r]||[])[c]),n0=x=>num(x)||0;
 const find=(row,lab,from,to)=>{const a=v[row]||[];for(let i=from||0;i<(to||a.length);i++)if(U(a[i])===lab)return i;return -1};
 const rowsWith=lab=>v.map((a,i)=>(a||[]).some(c=>U(c)===lab)?i:-1).filter(i=>i>=0);
@@ -83,14 +85,22 @@ const ec=a=>(a||[]).map((c,i)=>U(c)==="EMPLOYEE"&&U((a||[])[i+1])==="T. ASSIG"?i
 const kr=rowsWith("TOTAL ASSIGNED"),hr=v.map((a,i)=>ec(a).length?i:-1).filter(i=>i>=0);if(kr.length<2||hr.length<2)throw new Error("layout");
 const kv=(row,lab,from,to)=>{const i=find(row,lab,from,to);return i<0?"":g(row+1,i)};
 const idx=(row,lab)=>(v[row]||[]).map((c,i)=>U(c)===lab?i:-1).filter(i=>i>=0);
-const split=idx(kr[1],"TOTAL ASSIGNED")[1]||999,split2=ec(v[hr[1]])[1]||999;
+const split=(idx(kr[1],"LOT #")[0])||(idx(kr[1],"TOTAL ASSIGNED")[1])||999,split2=idx(hr[1],"EMPLOYEE")[1]||999;
 const kp=(row,from,to,w)=>({a:n0(kv(row,"TOTAL ASSIGNED",from,to)),aw:w?n0(kv(row,"AWAITING FOR DELIVERY",from,to)):null,c:n0(kv(row,w?"DELIVERED":"COMPLETED",from,to)),o:n0(kv(row,"CURRENTLY OPEN",from,to)),rate:kv(row,"COMPLETION RATE",from,to),top:kv(row,"TOP PERFORMER",from,to)});
 const table=(row,from,to,cols)=>{const ix={};cols.forEach(([k,l])=>{ix[k]=find(row,l,from,to)});const out=[];for(let r=row+1;r<v.length;r++){const nm=g(r,ix.n);if(!nm)break;const o={};for(const k in ix)o[k]=k==="n"?nm:n0(g(r,ix[k]));out.push(o)}return out};
 const W=table(hr[0],0,999,[["n","EMPLOYEE"],["a","T. ASSIG"],["p","PENDING"],["f","OUT FOR REPAIR"],["g","SEARCHING PARTS"],["aw","AWAITING DELIVERY"],["c","DELIVERED"],["o","CURRENTLY OPEN"],["r","COMPLETION"],["avg","AVG CLOSING DAYS"],["ot","ON-TIME COMPLETION"],["pd","AVG PENDING DAYS"],["s","OVERALL SCORE"],["k","RANK"]]).map(x=>Object.assign(x,{st:[x.p,x.f,x.g,x.aw,x.c]}));
 const P=table(hr[1],0,split2,[["n","EMPLOYEE"],["a","T. ASSIG"],["c","COMPLETED"],["o","PENDING"],["r","COMPLETION"],["avg","AVG CLOSING DAYS"],["s","OVERALL SCORE"],["k","RANK"]]);
-const S=table(hr[1],split2,999,[["n","EMPLOYEE"],["a","T. ASSIG"],["c","COMPLETED"],["o","PENDING"],["s","OVERALL SCORE"],["k","RANK"]]).map(x=>Object.assign(x,{r:x.s}));
-if(!W.length||!P.length||!S.length)throw new Error("layout");
-return{warranty:{kpi:kp(kr[0],0,999,true),rows:W},pending:{kpi:kp(kr[1],0,split,false),rows:P},stock:{kpi:kp(kr[1],split,999,false),rows:S}}}
+let lr=-1,lc=-1;for(let r=0;r<v.length&&lr<0;r++){const a=v[r]||[];for(let i=0;i<a.length;i++)if(U(a[i])==="LOT"&&U(a[i+1])==="ENTRY DATE"&&U(a[i+2])==="EMPLOYEE"){lr=r;lc=i;break}}
+const log=[];if(lr>=0){const cc=find(lr,"CHECKED UNITS",lc);for(let r=lr+1;r<v.length;r++){const lot=g(r,lc);if(!lot)break;const e=g(r,lc+2);if(!e)continue;log.push({lot:lot,d:g(r,lc+1),e:TC(e),c:n0(g(r,cc<0?lc+3:cc))})}}
+if(!W.length||!P.length)throw new Error("layout");
+return{warranty:{kpi:kp(kr[0],0,999,true),rows:W},pending:{kpi:kp(kr[1],0,split,false),rows:P},stock:{log:log,rows:stockRows(log)}}}
+const TC=s=>T(s).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+const MON={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+const dk=d=>{const m=/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ](\d{2,4})$/.exec(T(d));if(m){let y=+m[3];if(y<100)y+=2000;return Date.UTC(y,MON[m[2].toUpperCase()]||0,+m[1])}const t=Date.parse(d);return isNaN(t)?0:t};
+const lotUnits=l=>{const m=[...String(l).matchAll(/-(\d+)/g)].pop();return m?+m[1]:0};
+function stockRows(view){const by={};view.forEach(x=>{const o=by[x.e]||(by[x.e]={n:x.e,c:0,ds:new Set()});o.c+=x.c;o.ds.add(x.d)});
+const tot=view.reduce((a,x)=>a+x.c,0),R=Object.values(by).map(o=>({n:o.n,c:o.c,d:o.ds.size,avg:o.ds.size?r1(o.c/o.ds.size):0,sh:tot?r1(o.c/tot*100):0}));
+const mx=Math.max(...R.map(x=>x.avg),0);R.forEach(x=>{x.s=mx?Math.round(x.avg/mx*100):0;x.a=x.c;x.r=x.s});return rank(R)}
 const rowsFor=t=>DASH&&DASH[t]?DASH[t].rows.map(x=>Object.assign({},x)):[];
 const rank=rows=>{rows.forEach(x=>{x.k=1+rows.filter(y=>y.s>x.s).length});return rows};
 function emps(){const o=[];if(DASH)for(const t in DASH)DASH[t].rows.forEach(r=>{if(!o.includes(r.n))o.push(r.n)});return o}
@@ -113,6 +123,8 @@ if(emp!=="All"&&!rows.some(x=>x.n===emp))emp="All";
 const R=rows.filter(x=>emp==="All"||x.n===emp);
 $("tabs").replaceChildren(...Object.keys(NAMES).map(k=>pill(NAMES[k],k===tab,()=>{tab=k;sk="k";asc=true;render()})));
 $("ep").replaceChildren(...["All",...emps().sort()].map(n=>pill(n,n===emp,()=>{emp=n;render()})));
+$("lotrow").style.display=tab==="stock"?"flex":"none";
+if(tab==="stock"&&DASH&&DASH.stock&&DASH.stock.log&&DASH.stock.log.length){renderStock();return}
 if(!rows.length){["c1","l1","c2","l2","more","t","t1","t2","t4"].forEach(i=>$(i).innerHTML="");$("kp").innerHTML='<div class="card" style="grid-column:1/-1;color:var(--mu)">'+(LOADED?"Couldn’t find any employees in the Dashboard tab.":"No data yet. This page needs the Google Sheets connector to load data.")+'</div>';return}
 const col={};emps().forEach((e,i)=>{col[e]=["var(--blue)","var(--or)","var(--grn)","var(--pur)"][i%4]});
 const A=R.reduce((a,x)=>a+x.a,0),C=R.reduce((a,x)=>a+x.c,0),O=R.reduce((a,x)=>a+x.o,0),AW=R.reduce((a,x)=>a+(x.aw||0),0);
@@ -147,6 +159,43 @@ const cols=COLS[tab],sorted=[...R].sort((a,b)=>{const p=a[sk],q=b[sk],d=typeof p
 $("t").innerHTML=`<thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${sorted.map(x=>`<tr>${cols.map(c=>`<td>${c[0]==="n"?x.n:(c[0]==="s"&&x.k===1?`<span class="sp">${fmt(c[0],x[c[0]])}</span>`:fmt(c[0],x[c[0]]))}</td>`).join("")}</tr>`).join("")}</tbody>`;
 $("t").querySelectorAll("th").forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(sk===k)asc=!asc;else{sk=k;asc=true}render()});
 }
+function fillSel(el,opts,cur,fn){el.innerHTML=opts.map(o=>`<option${o===cur?" selected":""}>${o}</option>`).join("");el.onchange=()=>fn(el.value)}
+function drawTable(cols,R){const sorted=[...R].sort((a,b)=>{const p=a[sk],q=b[sk],d=typeof p==="string"?p.localeCompare(q):(p==null?-1:p)-(q==null?-1:q);return asc?d:-d});
+$("t").innerHTML=`<thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${sorted.map(x=>`<tr>${cols.map(c=>`<td>${c[0]==="n"?x.n:(c[0]==="s"&&x.k===1?`<span class="sp">${fmt(c[0],x[c[0]])}</span>`:fmt(c[0],x[c[0]]))}</td>`).join("")}</tr>`).join("")}</tbody>`;
+$("t").querySelectorAll("th").forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(sk===k)asc=!asc;else{sk=k;asc=true}render()})}
+function renderStock(){
+const log=DASH.stock.log,lots=[...new Set(log.map(x=>x.lot))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+if(selLot!=="All"&&!lots.includes(selLot))selLot="All";
+const inLot=log.filter(x=>selLot==="All"||x.lot===selLot),dates=[...new Set(inLot.map(x=>x.d))].sort((a,b)=>dk(a)-dk(b));
+if(selDate!=="All"&&!dates.includes(selDate))selDate="All";
+fillSel($("selLot"),["All",...lots],selLot,x=>{selLot=x;selDate="All";render()});
+fillSel($("selDate"),["All",...dates],selDate,x=>{selDate=x;render()});
+const view=inLot.filter(x=>selDate==="All"||x.d===selDate);
+const vl=selLot!=="All"?[selLot]:(selDate==="All"?lots:[...new Set(view.map(x=>x.lot))]);
+const units=vl.reduce((a,l)=>a+lotUnits(l),0),cum=log.filter(x=>vl.includes(x.lot)&&(selDate==="All"||dk(x.d)<=dk(selDate))).reduce((a,x)=>a+x.c,0);
+const pend=Math.max(0,units-cum),comp=units?r1(Math.min(cum,units)/units*100):0;
+const all=stockRows(view);if(emp!=="All"&&!all.some(x=>x.n===emp))emp="All";
+$("ep").replaceChildren(...["All",...emps().sort()].map(n=>pill(n,n===emp,()=>{emp=n;render()})));
+const R=all.filter(x=>emp==="All"||x.n===emp),chk=R.reduce((a,x)=>a+x.c,0);
+const tn=topName(R),tc=tn.split(" & ").length,top=emp==="All"?(tc>2?"Tie · "+tc+" people":tn):"Rank "+fmt("k",R[0]?R[0].k:0),tl=emp==="All"?"Top performer":(R[0]?R[0].n:emp);
+const cl=selDate==="All"?(emp==="All"?"Checked":emp+" checked"):(emp==="All"?"Checked on ":emp+" on ")+selDate;
+const kp=[[units||"–",selLot==="All"?"Total units":"Units in lot"],[chk,cl],[pend,selDate==="All"?"Pending":"Pending after "+selDate],[comp+"%","Completion"],[(emp==="All"&&top!=="–"?"🏆 ":"")+top,tl]];
+const KC={Pending:"var(--or)"};
+$("kp").innerHTML=kp.map(x=>`<div class="card k"><b style="${/^Checked|checked| on /.test(x[1])?"color:var(--grn)":/^Pending/.test(x[1])?"color:var(--or)":""}">${x[0]}</b><span>${x[1]}</span></div>`).join("");
+const col={};emps().forEach((e,i)=>{col[e]=["var(--blue)","var(--or)","var(--grn)","var(--pur)"][i%4]});
+const byC=[...R].sort((a,b)=>b.c-a.c),mc=Math.max(...R.map(x=>x.c),1);
+$("t1").textContent="Units checked by employee";
+$("c1").innerHTML=byC.map(x=>`<div class="br"><span>${nm(x.n)}</span><div class="bw"><div class="trk"><i data-tip="${x.n} · ${x.c} units (${x.sh}% of checked)" style="width:${x.c/mc*100}%;background:var(--grn)"></i></div></div><em>${x.c}</em></div>`).join("");$("l1").innerHTML="";
+$("t2").textContent=selLot==="All"?(selDate==="All"?"Progress · all lots":"Progress · lots worked on "+selDate):"Progress · "+selLot;
+$("c2").innerHTML=units?pie([{l:"Checked",c:"var(--grn)",v:Math.min(cum,units)},{l:"Pending",c:"var(--or)",v:pend}],"units"):'<div class="note">Lot size not found in the lot name.</div>';$("l2").innerHTML="";
+const ds=[...new Set(view.map(x=>x.d))].sort((a,b)=>dk(a)-dk(b)),DT=ds.map(d=>({d:d,seg:R.map(r=>[view.filter(x=>x.d===d&&x.e===r.n).reduce((a,x)=>a+x.c,0),col[r.n],r.n])}));
+const md=Math.max(...DT.map(x=>x.seg.reduce((a,s)=>a+s[0],0)),1);
+let more=card("Units checked per day",DT.map(x=>{const t=x.seg.reduce((a,s)=>a+s[0],0);return`<div class="br"><span class="dl">${x.d}</span><div class="bw"><div class="bar" style="width:${t/md*100}%">${x.seg.filter(s=>s[0]>0).map(s=>`<i data-l="${s[2]}" data-tip="${x.d} · ${s[2]}: ${s[0]}" style="flex:${s[0]};background:${s[1]}"></i>`).join("")}</div></div><em>${t}</em></div>`}).join(""),lg(R.map(r=>[r.n,col[r.n]])));
+const ma=Math.max(...R.map(x=>x.avg),1);
+more+=card("Average units per day worked (score)",[...R].sort((a,b)=>b.avg-a.avg).map(x=>`<div class="br"><span>${nm(x.n)}</span><div class="bw"><div class="trk"><i data-tip="${x.n} · ${x.c} units over ${x.d} day${x.d===1?"":"s"} = ${x.avg}/day · score ${x.s}%" style="width:${x.avg/ma*100}%;background:var(--blue)"></i></div></div><em>${x.avg}</em></div>`).join("")+'<div class="note">Score = his average per day worked ÷ the best average × 100. Days on other jobs don’t count against him.</div>');
+$("more").innerHTML=more;
+$("t4").textContent="Employee performance"+(selLot!=="All"?" · "+selLot:"")+(selDate!=="All"?" · "+selDate:"");
+drawTable(COLS.stock,R)}
 const tip=$("tip");let pin=null;
 const showTip=(t,x,y)=>{tip.textContent=t;tip.style.display="block";const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+12,innerWidth-w-6))+"px";tip.style.top=Math.max(6,y+14)+"px"};
 const hideTip=()=>{tip.style.display="none"};
@@ -163,7 +212,7 @@ if(t&&!same){const r=t.getBoundingClientRect();showTip(t.dataset.tip,r.left+r.wi
 // ===== Published Google Sheet link (Dashboard tab, CSV). Replace it here if you ever publish a new link. =====
 const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQaMXuhlj-x1vdbyWdMQmSZW_hJkVi4F85sSLo6wYaMfzCXRc7FoeQpAmM3mzBKHwsxR2vFav_u07P2/pub?gid=421383247&single=true&output=csv";
 // ================================================================================
-DASH={"warranty":{"kpi":{"a":211,"aw":3,"c":186,"o":25,"rate":"88.15%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":51,"p":3,"f":0,"g":0,"aw":1,"c":47,"o":4,"r":92,"avg":6.7,"ot":40,"pd":6.5,"s":43,"k":1,"st":[3,0,0,1,47]},{"n":"Shabbir","a":44,"p":5,"f":2,"g":0,"aw":0,"c":37,"o":7,"r":84,"avg":8.6,"ot":32,"pd":8.86,"s":34,"k":3,"st":[5,2,0,0,37]},{"n":"Irshad","a":58,"p":5,"f":3,"g":1,"aw":0,"c":49,"o":9,"r":84,"avg":0,"ot":31,"pd":23.78,"s":0,"k":4,"st":[5,3,1,0,49]},{"n":"Ahsan","a":58,"p":1,"f":1,"g":1,"aw":2,"c":53,"o":5,"r":91,"avg":5.7,"ot":51,"pd":13.8,"s":43,"k":2,"st":[1,1,1,2,53]}]},"pending":{"kpi":{"a":155,"aw":null,"c":25,"o":130,"rate":"16.13%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":38,"c":10,"o":28,"r":26,"avg":8.6,"s":13,"k":1},{"n":"Shabbir","a":40,"c":2,"o":38,"r":5,"avg":36,"s":3,"k":4},{"n":"Irshad","a":38,"c":7,"o":31,"r":18,"avg":8.4,"s":11,"k":2},{"n":"Ahsan","a":39,"c":6,"o":33,"r":15,"avg":7.2,"s":9,"k":3}]},"stock":{"kpi":{"a":0,"aw":null,"c":0,"o":55,"rate":"0.00%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":53,"c":53,"o":0,"s":100,"k":1,"r":100},{"n":"Shabbir","a":61,"c":30,"o":31,"s":49,"k":4,"r":49},{"n":"Irshad","a":54,"c":30,"o":24,"s":56,"k":3,"r":56},{"n":"Ahsan","a":53,"c":53,"o":0,"s":100,"k":1,"r":100}]}};LOADED=true;
+DASH={"warranty":{"kpi":{"a":228,"aw":7,"c":204,"o":24,"rate":"89.47%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":54,"p":0,"f":0,"g":0,"aw":2,"c":52,"o":2,"r":96,"avg":7,"ot":42,"pd":1.5,"s":60,"k":1,"st":[0,0,0,2,52]},{"n":"Shabbir","a":52,"p":6,"f":2,"g":0,"aw":1,"c":43,"o":9,"r":83,"avg":8.1,"ot":35,"pd":7,"s":38,"k":3,"st":[6,2,0,1,43]},{"n":"Irshad","a":61,"p":4,"f":1,"g":1,"aw":3,"c":52,"o":9,"r":85,"avg":9.8,"ot":31,"pd":17.33,"s":27,"k":4,"st":[4,1,1,3,52]},{"n":"Ahsan","a":61,"p":1,"f":2,"g":0,"aw":1,"c":57,"o":4,"r":93,"avg":6.1,"ot":49,"pd":9,"s":44,"k":2,"st":[1,2,0,1,57]}]},"pending":{"kpi":{"a":155,"aw":null,"c":25,"o":130,"rate":"16.13%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":38,"c":10,"o":28,"r":26,"avg":8.6,"s":13,"k":1},{"n":"Shabbir","a":40,"c":2,"o":38,"r":5,"avg":38,"s":3,"k":4},{"n":"Irshad","a":38,"c":7,"o":31,"r":18,"avg":8.4,"s":11,"k":2},{"n":"Ahsan","a":39,"c":6,"o":33,"r":15,"avg":7.2,"s":9,"k":3}]},"stock":{"log":[{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Ahsan","c":20},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Irshad","c":17},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Murtaza","c":17},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Shabbir","c":10},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Ahsan","c":10},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Irshad","c":13},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Murtaza","c":13},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Irshad","c":37},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Irshad","c":29},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Ahsan","c":15},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Irshad","c":18},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Murtaza","c":15},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Shabbir","c":24},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Ahsan","c":25},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Irshad","c":31},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Murtaza","c":18},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Ahsan","c":17},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Murtaza","c":24},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Shabbir","c":42},{"lot":"J30-LAPTOP-167","d":"05-Dec-26","e":"Irshad","c":10},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Ahsan","c":28},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Irshad","c":34},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Murtaza","c":26},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Shabbir","c":29}],"rows":[{"n":"Ahsan","c":184,"d":9,"avg":20.4,"sh":24.9,"s":86,"a":184,"r":86,"k":3},{"n":"Irshad","c":189,"d":8,"avg":23.6,"sh":25.5,"s":100,"a":189,"r":100,"k":1},{"n":"Murtaza","c":182,"d":9,"avg":20.2,"sh":24.6,"s":86,"a":182,"r":86,"k":3},{"n":"Shabbir","c":185,"d":8,"avg":23.1,"sh":25,"s":98,"a":185,"r":98,"k":2}]}};LOADED=true;
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"){r.push(f);rows.push(r);r=[];f=""}else if(c!=="\r")f+=c}if(f!==""||r.length){r.push(f);rows.push(r)}return rows}
 const setStat=t=>{$("stat").textContent=t;$("sub").className="sub"+(/^(Live|Refreshing|Connecting)/.test(t)?"":" off")};
 const proto=()=>typeof location!=="undefined"?location.protocol:"?";
@@ -171,8 +220,8 @@ function pull(){if(!CSV_URL)return;setStat("Refreshing…");
 fetch(CSV_URL+(CSV_URL.includes("?")?"&":"?")+"t="+Date.now()).then(r=>{if(!r.ok)throw new Error("Google answered HTTP "+r.status);return r.text()},e=>{throw new Error("the browser blocked or couldn’t make the request: "+(e&&e.message||e))})
 .then(t=>{let d;try{d=parseDash(parseCSV(t))}catch(e){throw new Error("the sheet layout wasn’t recognised")}DASH=d;
 setStat("Live from Google Sheets · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));$("nt").textContent="Updates by itself every minute while this page is open (Google refreshes the published sheet every few minutes).";render()})
-.catch(e=>setStat("Couldn’t load live data – "+(e&&e.message||e)+" · page opened as "+proto()+" · showing the saved snapshot of 8 Dec 2026"))}
-setStat(CSV_URL?"Connecting to Google Sheets…":"Saved snapshot · 8 Dec 2026 (live link not added yet)");
+.catch(e=>setStat("Couldn’t load live data – "+(e&&e.message||e)+" · page opened as "+proto()+" · showing the saved snapshot of 10 Dec 2026"))}
+setStat(CSV_URL?"Connecting to Google Sheets…":"Saved snapshot · 10 Dec 2026 (live link not added yet)");
 $("nt").textContent=CSV_URL?"Loading live data…":"Showing a saved snapshot. Add the published-sheet link at the top of this file to make it update by itself.";
 $("rf").style.display=CSV_URL?"inline-block":"none";$("rf").onclick=pull;
 render();if(CSV_URL){pull();setInterval(pull,60000)}
