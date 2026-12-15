@@ -61,11 +61,12 @@ select{font:inherit;font-size:13px;color:var(--tx);background:var(--glass) url("
 <div class="g"><div class="card"><h2 id="t1"></h2><div id="c1"></div><div class="lg" id="l1"></div></div>
 <div class="card"><h2 id="t2"></h2><div id="c2"></div><div class="lg" id="l2"></div></div></div>
 <div class="g" id="more"></div>
+<div id="intake"></div>
 <div class="card tw"><h2 id="t4"></h2><table id="t"></table></div>
 <div class="note" id="nt">Every figure is read from the Dashboard tab of your Google Sheet. Open this page from its claude.ai link with the Google Sheets connector.</div>
 </div><div id="tip"></div>
 <script>
-let DASH=null,tab="warranty",emp="All",sk="k",asc=true,LOADED=false,selLot="All",selDate="All";
+let WLOG=null,DASH=null,tab="warranty",emp="All",sk="k",asc=true,LOADED=false,selLot="All",selDate="All",selMonth="All";
 const $=id=>document.getElementById(id);
 const T=v=>String(v==null?"":v).trim(),U=v=>T(v).toUpperCase();
 const num=v=>{const x=parseFloat(String(v).replace(/[%,]/g,""));return isNaN(x)?null:x};
@@ -92,8 +93,10 @@ const W=table(hr[0],0,999,[["n","EMPLOYEE"],["a","T. ASSIG"],["p","PENDING"],["f
 const P=table(hr[1],0,split2,[["n","EMPLOYEE"],["a","T. ASSIG"],["c","COMPLETED"],["o","PENDING"],["r","COMPLETION"],["avg","AVG CLOSING DAYS"],["s","OVERALL SCORE"],["k","RANK"]]);
 let lr=-1,lc=-1;for(let r=0;r<v.length&&lr<0;r++){const a=v[r]||[];for(let i=0;i<a.length;i++)if(U(a[i])==="LOT"&&U(a[i+1])==="ENTRY DATE"&&U(a[i+2])==="EMPLOYEE"){lr=r;lc=i;break}}
 const log=[];if(lr>=0){const cc=find(lr,"CHECKED UNITS",lc);for(let r=lr+1;r<v.length;r++){const lot=g(r,lc);if(!lot)break;const e=g(r,lc+2);if(!e)continue;log.push({lot:lot,d:g(r,lc+1),e:TC(e),c:n0(g(r,cc<0?lc+3:cc))})}}
+let wr=-1,wc=-1;for(let r=0;r<v.length&&wr<0;r++){const a=v[r]||[];for(let i=0;i<a.length;i++)if(U(a[i])==="REC DATE"&&U(a[i+1])==="PARTY"&&U(a[i+2])==="LOT NO"){wr=r;wc=i;break}}
+const wlog=[];if(wr>=0){const ac=U((v[wr]||[])[wc+3])==="ASSIGNED TO";for(let r=wr+1;r<v.length;r++){const d=g(r,wc);if(!d)break;wlog.push({d:d,p:g(r,wc+1),l:g(r,wc+2),e:ac?TC(g(r,wc+3)):""})}}
 if(!W.length||!P.length)throw new Error("layout");
-return{warranty:{kpi:kp(kr[0],0,999,true),rows:W},pending:{kpi:kp(kr[1],0,split,false),rows:P},stock:{log:log,rows:stockRows(log)}}}
+return{warranty:{kpi:kp(kr[0],0,999,true),rows:W,log:wlog},pending:{kpi:kp(kr[1],0,split,false),rows:P},stock:{log:log,rows:stockRows(log)}}}
 const TC=s=>T(s).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 const MON={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
 const dk=d=>{const m=/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ](\d{2,4})$/.exec(T(d));if(m){let y=+m[3];if(y<100)y+=2000;return Date.UTC(y,MON[m[2].toUpperCase()]||0,+m[1])}const t=Date.parse(d);return isNaN(t)?0:t};
@@ -124,7 +127,7 @@ const R=rows.filter(x=>emp==="All"||x.n===emp);
 $("tabs").replaceChildren(...Object.keys(NAMES).map(k=>pill(NAMES[k],k===tab,()=>{tab=k;sk="k";asc=true;render()})));
 $("ep").replaceChildren(...["All",...emps().sort()].map(n=>pill(n,n===emp,()=>{emp=n;render()})));
 $("lotrow").style.display=tab==="stock"?"flex":"none";
-if(tab==="stock"&&DASH&&DASH.stock&&DASH.stock.log&&DASH.stock.log.length){renderStock();return}
+if(tab==="stock"&&DASH&&DASH.stock&&DASH.stock.log&&DASH.stock.log.length){$("intake").innerHTML="";renderStock();return}
 if(!rows.length){["c1","l1","c2","l2","more","t","t1","t2","t4"].forEach(i=>$(i).innerHTML="");$("kp").innerHTML='<div class="card" style="grid-column:1/-1;color:var(--mu)">'+(LOADED?"Couldn’t find any employees in the Dashboard tab.":"No data yet. This page needs the Google Sheets connector to load data.")+'</div>';return}
 const col={};emps().forEach((e,i)=>{col[e]=["var(--blue)","var(--or)","var(--grn)","var(--pur)"][i%4]});
 const A=R.reduce((a,x)=>a+x.a,0),C=R.reduce((a,x)=>a+x.c,0),O=R.reduce((a,x)=>a+x.o,0),AW=R.reduce((a,x)=>a+(x.aw||0),0);
@@ -158,8 +161,37 @@ $("t4").textContent=cum?"Overall performance":"Employee performance";
 const cols=COLS[tab],sorted=[...R].sort((a,b)=>{const p=a[sk],q=b[sk],d=typeof p==="string"?p.localeCompare(q):(p==null?-1:p)-(q==null?-1:q);return asc?d:-d});
 $("t").innerHTML=`<thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${sorted.map(x=>`<tr>${cols.map(c=>`<td>${c[0]==="n"?x.n:(c[0]==="s"&&x.k===1?`<span class="sp">${fmt(c[0],x[c[0]])}</span>`:fmt(c[0],x[c[0]]))}</td>`).join("")}</tr>`).join("")}</tbody>`;
 $("t").querySelectorAll("th").forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(sk===k)asc=!asc;else{sk=k;asc=true}render()});
+renderIntake();
 }
-function fillSel(el,opts,cur,fn){el.innerHTML=opts.map(o=>`<option${o===cur?" selected":""}>${o}</option>`).join("");el.onchange=()=>fn(el.value)}
+const PAL=["var(--blue)","var(--grn)","var(--or)","var(--pur)","var(--red)","#7fd1ff","#ff9ecf","#6b7194"];
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const mkey=d=>{const t=dk(d);if(!t)return"";const x=new Date(t);return x.getUTCFullYear()+"-"+String(x.getUTCMonth()+1).padStart(2,"0")};
+const mlab=k=>{const[y,m]=k.split("-");return MN[+m-1]+" "+y};
+const pKey=s=>U(s).replace(/[^A-Z0-9]/g,"");
+const lNorm=s=>U(s).replace(/\s+/g,"").replace(/^([A-Z]+)(\d)(?=-)/,"$10$2").replace(/\(.*$/,"");
+function groupTop(items,keyf,labf,n){const m={};items.forEach(x=>{const k=keyf(x);if(!k)return;(m[k]||(m[k]={l:labf(x),v:0})).v++});
+let a=Object.values(m).sort((x,y)=>y.v-x.v);if(a.length>n){const o=a.slice(n-1).reduce((s,x)=>s+x.v,0);a=a.slice(0,n-1).concat([{l:"Others ("+(a.length-n+1)+")",v:o}])}
+return a.map((x,i)=>({l:x.l,v:x.v,c:x.l.startsWith("Others (")?PAL[7]:PAL[i%7]}))}
+function renderIntake(){const box=$("intake");if(tab!=="warranty"){box.innerHTML="";return}
+const log0=(WLOG&&WLOG.length)?WLOG:((DASH.warranty&&DASH.warranty.log)||[]);
+if(!log0.length){box.innerHTML='<div class="card" style="margin-bottom:14px"><h2>Warranty intake</h2><div class="note">'+(WARRANTY_CSV?"Loading the Warranty Tracker…":"Warranty Tracker link not added yet.")+'</div></div>';return}
+const log=log0.filter(x=>emp==="All"||!x.e||x.e===emp);
+const months=[...new Set(log.map(x=>mkey(x.d)).filter(Boolean))].sort();
+if(selMonth!=="All"&&!months.includes(selMonth))selMonth="All";
+const view=log.filter(x=>selMonth==="All"||mkey(x.d)===selMonth),per=months.map(k=>({k:k,v:log.filter(x=>mkey(x.d)===k).length})),mxm=Math.max(...per.map(x=>x.v),1);
+const sub=(selMonth==="All"?"all months":mlab(selMonth))+(emp==="All"?"":" · "+emp);
+const pc=groupTop(view,x=>pKey(x.p),x=>T(x.p),8),lc=groupTop(view,x=>lNorm(x.l),x=>lNorm(x.l),8);
+box.innerHTML=`<div class="row" style="margin:0 0 14px"><div class="lab">MONTH</div><select id="selMonth" aria-label="Month"></select><span class="note" style="margin:0 0 0 8px">${view.length} warranties received · ${sub}</span></div>
+<div class="g">${card("Warranties received per month",per.map(x=>`<div class="br" data-m="${x.k}" style="cursor:pointer${selMonth!=="All"&&selMonth!==x.k?";opacity:.45":""}"><span class="dl">${mlab(x.k)}</span><div class="bw"><div class="trk"><i data-tip="${mlab(x.k)} · ${x.v} warranties received" style="width:${x.v/mxm*100}%;background:var(--blue)"></i></div></div><em>${x.v}</em></div>`).join("")+'<div class="note">Tap a month to filter the party and lot charts.</div>')}
+${card("Warranties by party · "+sub,view.length?pie(pc,"warranties"):'<div class="note">No warranties.</div>')}
+${card("Warranties by lot · "+sub,view.length?pie(lc,"warranties"):'<div class="note">No warranties.</div>')}</div>`;
+fillSel($("selMonth"),["All",...months],selMonth,x=>{selMonth=x;render()});
+[...$("selMonth").options].forEach(o=>{if(o.value!=="All")o.textContent=mlab(o.value)})}
+function parseWT(v){let hr=-1;for(let r=0;r<Math.min(v.length,20)&&hr<0;r++){const a=(v[r]||[]).map(U);if(a.includes("REC DATE")&&a.includes("CUSTOMER")&&a.includes("LOT"))hr=r}
+if(hr<0)throw new Error("warranty layout");const h=(v[hr]||[]).map(U),ci=x=>h.indexOf(x),cd=ci("REC DATE"),cl=ci("LOT"),cp=ci("CUSTOMER"),ca=ci("ASSIGNED");
+const out=[];for(let r=hr+1;r<v.length;r++){const a=v[r]||[],d=T(a[cd]),p=T(a[cp]);if(!d||!p)continue;out.push({d:d,p:p,l:T(a[cl]),e:ca<0?"":TC(a[ca])})}return out}
+function pullW(){if(!WARRANTY_CSV)return;fetch(WARRANTY_CSV+"&t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{WLOG=parseWT(parseCSV(t));render()}).catch(()=>{})}
+function fillSel(el,opts,cur,fn){el.innerHTML=opts.map(o=>`<option value="${o}"${o===cur?" selected":""}>${o}</option>`).join("");el.onchange=()=>fn(el.value)}
 function drawTable(cols,R){const sorted=[...R].sort((a,b)=>{const p=a[sk],q=b[sk],d=typeof p==="string"?p.localeCompare(q):(p==null?-1:p)-(q==null?-1:q);return asc?d:-d});
 $("t").innerHTML=`<thead><tr>${cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(asc?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${sorted.map(x=>`<tr>${cols.map(c=>`<td>${c[0]==="n"?x.n:(c[0]==="s"&&x.k===1?`<span class="sp">${fmt(c[0],x[c[0]])}</span>`:fmt(c[0],x[c[0]]))}</td>`).join("")}</tr>`).join("")}</tbody>`;
 $("t").querySelectorAll("th").forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(sk===k)asc=!asc;else{sk=k;asc=true}render()})}
@@ -204,13 +236,15 @@ const cb=card.querySelector(".cb");if(cb){const h=on?[...card.querySelectorAll("
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const d=e.target.closest("[data-l]");if(d)hl(d.closest(".card"),d.dataset.l,true)});
 document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const t=e.target.closest("[data-tip]");if(t)showTip(t.dataset.tip,e.clientX,e.clientY);else hideTip()});
 document.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse")return;const d=e.target.closest("[data-l]");if(d&&!(e.relatedTarget&&d.contains(e.relatedTarget)))hl(d.closest(".card"),d.dataset.l,false)});
-document.addEventListener("click",e=>{const n=e.target.closest("[data-e]");if(n){const k=n.dataset.e;emp=emp===k?"All":k;render();return}
+document.addEventListener("click",e=>{const mm=e.target.closest("[data-m]");if(mm){selMonth=selMonth===mm.dataset.m?"All":mm.dataset.m;render();return}
+const n=e.target.closest("[data-e]");if(n){const k=n.dataset.e;emp=emp===k?"All":k;render();return}
 if(e.pointerType==="mouse")return;const d=e.target.closest("[data-l]"),t=e.target.closest("[data-tip]"),same=d&&pin===d;
 document.querySelectorAll(".card.hl").forEach(c=>hl(c,"",false));pin=null;hideTip();
 if(d&&!same){hl(d.closest(".card"),d.dataset.l,true);pin=d}
 if(t&&!same){const r=t.getBoundingClientRect();showTip(t.dataset.tip,r.left+r.width/2-12,r.top-34)}});
 // ===== Published Google Sheet link (Dashboard tab, CSV). Replace it here if you ever publish a new link. =====
 const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQaMXuhlj-x1vdbyWdMQmSZW_hJkVi4F85sSLo6wYaMfzCXRc7FoeQpAmM3mzBKHwsxR2vFav_u07P2/pub?gid=421383247&single=true&output=csv";
+const WARRANTY_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vQaMXuhlj-x1vdbyWdMQmSZW_hJkVi4F85sSLo6wYaMfzCXRc7FoeQpAmM3mzBKHwsxR2vFav_u07P2/pub?gid=1718633152&single=true&output=csv";
 // ================================================================================
 DASH={"warranty":{"kpi":{"a":228,"aw":7,"c":204,"o":24,"rate":"89.47%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":54,"p":0,"f":0,"g":0,"aw":2,"c":52,"o":2,"r":96,"avg":7,"ot":42,"pd":1.5,"s":60,"k":1,"st":[0,0,0,2,52]},{"n":"Shabbir","a":52,"p":6,"f":2,"g":0,"aw":1,"c":43,"o":9,"r":83,"avg":8.1,"ot":35,"pd":7,"s":38,"k":3,"st":[6,2,0,1,43]},{"n":"Irshad","a":61,"p":4,"f":1,"g":1,"aw":3,"c":52,"o":9,"r":85,"avg":9.8,"ot":31,"pd":17.33,"s":27,"k":4,"st":[4,1,1,3,52]},{"n":"Ahsan","a":61,"p":1,"f":2,"g":0,"aw":1,"c":57,"o":4,"r":93,"avg":6.1,"ot":49,"pd":9,"s":44,"k":2,"st":[1,2,0,1,57]}]},"pending":{"kpi":{"a":155,"aw":null,"c":25,"o":130,"rate":"16.13%","top":"Murtaza"},"rows":[{"n":"Murtaza","a":38,"c":10,"o":28,"r":26,"avg":8.6,"s":13,"k":1},{"n":"Shabbir","a":40,"c":2,"o":38,"r":5,"avg":38,"s":3,"k":4},{"n":"Irshad","a":38,"c":7,"o":31,"r":18,"avg":8.4,"s":11,"k":2},{"n":"Ahsan","a":39,"c":6,"o":33,"r":15,"avg":7.2,"s":9,"k":3}]},"stock":{"log":[{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Ahsan","c":20},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Irshad","c":17},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Murtaza","c":17},{"lot":"J27-LAPTOP-120","d":"12-Nov-26","e":"Shabbir","c":10},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Ahsan","c":10},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Irshad","c":13},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Murtaza","c":13},{"lot":"J27-LAPTOP-120","d":"13-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"14-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Irshad","c":37},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"16-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Ahsan","c":23},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Irshad","c":29},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Murtaza","c":23},{"lot":"J28-LAPTOP-336","d":"17-Nov-26","e":"Shabbir","c":20},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Ahsan","c":15},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Irshad","c":18},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Murtaza","c":15},{"lot":"J28-LAPTOP-336","d":"18-Nov-26","e":"Shabbir","c":24},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Ahsan","c":25},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Irshad","c":31},{"lot":"J30-LAPTOP-167","d":"03-Dec-26","e":"Murtaza","c":18},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Ahsan","c":17},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Murtaza","c":24},{"lot":"J30-LAPTOP-167","d":"04-Dec-26","e":"Shabbir","c":42},{"lot":"J30-LAPTOP-167","d":"05-Dec-26","e":"Irshad","c":10},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Ahsan","c":28},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Irshad","c":34},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Murtaza","c":26},{"lot":"MT1-LAPTOP-117","d":"21-Nov-26","e":"Shabbir","c":29}],"rows":[{"n":"Ahsan","c":184,"d":9,"avg":20.4,"sh":24.9,"s":86,"a":184,"r":86,"k":3},{"n":"Irshad","c":189,"d":8,"avg":23.6,"sh":25.5,"s":100,"a":189,"r":100,"k":1},{"n":"Murtaza","c":182,"d":9,"avg":20.2,"sh":24.6,"s":86,"a":182,"r":86,"k":3},{"n":"Shabbir","c":185,"d":8,"avg":23.1,"sh":25,"s":98,"a":185,"r":98,"k":2}]}};LOADED=true;
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"){r.push(f);rows.push(r);r=[];f=""}else if(c!=="\r")f+=c}if(f!==""||r.length){r.push(f);rows.push(r)}return rows}
@@ -224,5 +258,5 @@ setStat("Live from Google Sheets · updated "+new Date().toLocaleTimeString("en-
 setStat(CSV_URL?"Connecting to Google Sheets…":"Saved snapshot · 10 Dec 2026 (live link not added yet)");
 $("nt").textContent=CSV_URL?"Loading live data…":"Showing a saved snapshot. Add the published-sheet link at the top of this file to make it update by itself.";
 $("rf").style.display=CSV_URL?"inline-block":"none";$("rf").onclick=pull;
-render();if(CSV_URL){pull();setInterval(pull,60000)}
+render();if(CSV_URL){pull();setInterval(pull,60000)}if(WARRANTY_CSV){pullW();setInterval(pullW,60000)}
 </script></body></html>
