@@ -51,9 +51,33 @@ circle[data-l]{transition:stroke-width .15s,opacity .15s}circle.act{stroke-width
 .pl{flex:1;min-width:170px}.pl div{display:flex;align-items:center;gap:8px;padding:6px 0}.pl u{width:10px;height:10px;border-radius:50%;flex:none}.pl em{margin-left:auto;font-style:normal;color:var(--mu)}
 .ax{fill:var(--mu);font-size:10px}
 select{font:inherit;font-size:13px;color:var(--tx);background:var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a3a9d0'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--edge);border-radius:999px;padding:8px 36px 8px 16px;-webkit-appearance:none;appearance:none;cursor:pointer;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}option{background:#141a30;color:#eef0ff}.scr{max-height:372px;overflow-y:auto;padding-right:8px;margin-right:-8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}.scr::-webkit-scrollbar{width:6px}.scr::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:9px}.rl{margin:9px 0}.rl .rk{width:20px!important;flex:none;color:var(--mu);font-size:11px!important;text-align:right}.rl .rn{width:150px!important;flex:none;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rl .trk{height:10px}.rl em.pc{min-width:40px;font-size:12px}.mc{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:6px}.mc>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer}.mc .v{font-size:13px;font-weight:600;margin-bottom:6px}.mc .col{width:100%;max-width:56px;border-radius:10px 10px 4px 4px;background:var(--blue);min-height:4px;transition:opacity .15s}.mc .ml{font-size:11px;color:var(--mu);margin-top:8px;white-space:nowrap}.mc .off{opacity:.35}.ty{margin:4px 0 18px}.ty .tt{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.ty .tt span{font-size:14px}.ty .tt b{margin-left:auto;font-size:26px;font-weight:700;letter-spacing:-.02em}.ty .tt em{font-style:normal;color:var(--mu);font-size:13px;min-width:52px;text-align:right}.ty .trk{height:10px}.sumr{display:flex;gap:18px;margin:-6px 0 14px;font-size:12px;color:var(--mu)}.sumr b{color:var(--tx);font-weight:600}.dl{font-size:12px!important;width:84px!important}
-@media(max-width:520px){.rl .rn{width:104px!important}.rl em.pc{display:none}.rl .bw{min-width:60px}.mc{gap:6px}.mc .ml{font-size:10px}.mc .v{font-size:12px}.kp .k:last-child{grid-column:1/-1}h1{font-size:23px}}
+
+.hr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.tg{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:500;color:var(--mu);user-select:none;white-space:nowrap}
+.tg input{position:absolute;opacity:0;width:0;height:0}
+.tg i{position:relative;flex:none;width:48px;height:27px;border-radius:99px;background:rgba(120,120,160,.35);border:1px solid var(--edge);transition:background .25s}
+.tg i:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s}
+.tg input:checked+i{background:linear-gradient(135deg,#7a6bff,#5b8cff)}
+.tg input:checked+i:after{transform:translateX(21px)}
+.tg input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}
+html.light{--bg:#f4f3ff;--tx:#1b1d3a;--mu:#62668c;--glass:rgba(255,255,255,.62);--edge:rgba(110,100,220,.16);--blue:#3f7cf5;--grn:#12b493;--or:#f0a020;--red:#ec5468;--pur:#7d62f0;color-scheme:light;background:#f4f3ff}
+html.light body{background:radial-gradient(900px 520px at 6% -4%,rgba(124,100,255,.28),rgba(124,100,255,0) 62%),radial-gradient(820px 520px at 100% 2%,rgba(20,184,160,.22),rgba(20,184,160,0) 58%),radial-gradient(900px 640px at 72% 100%,rgba(255,120,100,.16),rgba(255,120,100,0) 62%),#f4f3ff;background-attachment:fixed}
+html.light .card{box-shadow:0 10px 30px rgba(70,60,160,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+html.light .k{background:rgba(255,255,255,.7)}
+html.light .kp .k:last-child{background:linear-gradient(135deg,#7a6bff,#5b8cff)}
+html.light .kp .k:last-child b,html.light .kp .k:last-child span{color:#fff}
+html.light .trk{background:rgba(40,40,120,.09)}
+html.light td{border-top-color:rgba(40,40,120,.08)}
+html.light .big .pill{color:#4b4f78}
+html.light .pill.on{background:#1b1d3a;border-color:#1b1d3a;color:#fff}
+html.light .sp{background:rgba(18,180,147,.14);color:#0b8a70}
+html.light #rf{background:rgba(18,180,147,.12);border-color:rgba(18,180,147,.35)}
+html.light #tip{background:rgba(255,255,255,.97);color:#1b1d3a;border-color:rgba(110,100,220,.22);box-shadow:0 6px 20px rgba(40,40,100,.14)}
+html.light option{background:#fff;color:#1b1d3a}
+html.light .scr{scrollbar-color:rgba(40,40,120,.22) transparent}html.light .scr::-webkit-scrollbar-thumb{background:rgba(40,40,120,.22)}
+@media(max-width:520px){header{flex-wrap:wrap}.rl .rn{width:104px!important}.rl em.pc{display:none}.rl .bw{min-width:60px}.mc{gap:6px}.mc .ml{font-size:10px}.mc .v{font-size:12px}.kp .k:last-child{grid-column:1/-1}h1{font-size:23px}}
 </style></head><body><div class="w">
-<header><div><h1>Warranty & KPI Dashboard</h1><div class="sub" id="sub"><i class="dot"></i>MT Lab · <span id="stat">Connecting to Google Sheets…</span></div></div><button id="rf">↻ Refresh</button></header>
+<header><div><h1>Warranty & KPI Dashboard</h1><div class="sub" id="sub"><i class="dot"></i>MT Lab · <span id="stat">Connecting to Google Sheets…</span></div></div><div class="hr"><label class="tg" title="Switch dark / light mode"><span>Dark mode</span><input type="checkbox" id="dm" checked aria-label="Dark mode"><i></i></label><button id="rf">↻ Refresh</button></div></header>
 <div class="row big" id="tabs"></div>
 <div class="row"><div class="lab">EMPLOYEE</div><div class="row" style="margin:0" id="ep"></div></div>
 <div class="row" id="lotrow" style="display:none"><div class="lab">LOT</div><select id="selLot" aria-label="Lot"></select><div class="lab" style="width:auto;margin-left:12px">DATE</div><select id="selDate" aria-label="Date"></select></div>
@@ -68,6 +92,9 @@ select{font:inherit;font-size:13px;color:var(--tx);background:var(--glass) url("
 <script>
 let WLOG=null,DASH=null,tab="warranty",emp="All",sk="k",asc=true,LOADED=false,selLot="All",selDate="All",selMonth="All";
 const $=id=>document.getElementById(id);
+(function(){const dm=$("dm"),mc=document.querySelector('meta[name="color-scheme"]');
+const set=d=>{document.documentElement.classList.toggle("light",!d);dm.checked=d;if(mc)mc.content=d?"dark":"light";try{localStorage.setItem("mtlab-mode",d?"dark":"light")}catch(e){}};
+let sv=null;try{sv=localStorage.getItem("mtlab-mode")}catch(e){}set(sv!=="light");dm.onchange=()=>set(dm.checked)})();
 const T=v=>String(v==null?"":v).trim(),U=v=>T(v).toUpperCase();
 const num=v=>{const x=parseFloat(String(v).replace(/[%,]/g,""));return isNaN(x)?null:x};
 const r1=x=>Math.round(x*10)/10,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
