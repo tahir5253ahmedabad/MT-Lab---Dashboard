@@ -144,6 +144,12 @@ html.dark .lr .tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .ecs{flex:1;min-width:0}.ecs>div{display:grid;grid-template-columns:1fr auto;font-size:11.5px;color:var(--mu);margin-bottom:8px}.ecs em{font-style:normal;font-weight:600;color:var(--ink)}
 .ecs .bar{grid-column:1/3;height:5px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:4px}.ecs .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .grid.og2{grid-template-columns:1fr 1fr}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);background:var(--card);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--cardB);border-radius:20px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.si{padding:13px 18px;border-left:1px solid var(--line);min-width:0}.si:first-child{border-left:0}
+.sl{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mu);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.grn{background:#1fa971;box-shadow:0 0 0 3px rgba(31,169,113,.15)}.dot.amb{background:#e0a34a;box-shadow:0 0 0 3px rgba(224,163,74,.18)}.dot.red{background:#e0475e;box-shadow:0 0 0 3px rgba(224,71,94,.15)}
+.sv{font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{font-size:10.5px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st.bad{color:var(--red)}.st.good{color:var(--grn)}
 .rings{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
 .rings div{text-align:center}.rings .ring{width:72px;height:72px;margin:0 auto}.rings .ring text{font-size:13px}.rings b{display:block;font-size:12px;margin-top:6px}.rings small{font-size:10.5px;color:var(--mu)}
 .row3{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:14px;margin-top:14px}
@@ -177,6 +183,8 @@ html.dark .lr .tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
  .rings .ring{width:60px;height:60px}
  .grid.og{grid-template-columns:1fr 1fr}.grid.og .hero{grid-column:span 2}.grid.og .big{font-size:32px}.grid.og .big small{display:block;margin:6px 0 0;font-size:13px}
  .rings{grid-template-columns:1fr 1fr;gap:18px 10px}
+ .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;scrollbar-width:none;margin:0 -14px 12px;border-left:0;border-right:0;border-radius:0}.strip::-webkit-scrollbar{display:none}
+ .si{flex:0 0 31%;scroll-snap-align:start;padding:9px 12px}.si:first-child{padding-left:16px}.sl{font-size:9.5px;gap:5px}.dot{width:6px;height:6px}.sv{font-size:16px;margin-top:3px}.st{font-size:9px}
  .ecards{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.ecw{flex-direction:column;align-items:stretch;gap:12px}.ecw .ring{margin:0 auto}.grid.og2{grid-template-columns:1fr 1fr}.row2.o3{grid-template-columns:1fr}
  .bnav{display:flex;position:fixed;z-index:5;left:14px;right:14px;bottom:14px;background:var(--card);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--cardB);border-radius:24px;padding:6px;box-shadow:var(--shadow)}
  .bnav button{flex:1;border:0;background:none;font:inherit;font-size:10px;color:var(--mu);padding:7px 0;border-radius:18px;transition:all .3s;display:flex;flex-direction:column;align-items:center;gap:3px}.bnav svg{width:19px;height:19px}
@@ -195,8 +203,7 @@ html.dark .lr .tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
  <div class="note">MT Lab · refreshes from Google Sheets every minute</div>
 </div>
 <div class="bnav" id="bnav"></div>
-<script>
-/* ================= settings ================= */
+<script>/* ================= settings ================= */
 const BASE="https://docs.google.com/spreadsheets/d/e/2PACX-1vQaMXuhlj-x1vdbyWdMQmSZW_hJkVi4F85sSLo6wYaMfzCXRc7FoeQpAmM3mzBKHwsxR2vFav_u07P2/pub?single=true&output=csv&gid=";
 const CSV_URL=BASE+"421383247",WARRANTY_CSV=BASE+"1718633152",PENDING_CSV=BASE+"1727147038";
 /* ================= sheet readers (from the old dashboard) ================= */
@@ -249,8 +256,9 @@ const cs=c.e>=0?c.e+1:-1,G=(a,i)=>i<0?"":T(a[i]);
 const out=[];for(let r=hr+1;r<v.length;r++){const a=v[r]||[],d=G(a,c.d),p=G(a,c.p);if(!d||!p)continue;
 out.push({sno:G(a,c.sno),d:d,as:G(a,c.as),p:p,l:G(a,c.l),mac:G(a,c.mac),mo:G(a,c.mo),is:G(a,c.is),e:TC(G(a,c.e)),n:U(G(a,c.n)),rw:U(G(a,c.rw)),st:T(a[cs]),days:num(G(a,c.days)),dl:G(a,c.dl)})}return out}
 function parsePS(v){const hr=headerRow(v,["LOT","STATUS"]);if(hr<0)throw new Error("pending layout");
-const h=(v[hr]||[]).map(U),ci=x=>h.indexOf(x),c={sno:ci("S.NO"),d:ci("ASSIG DATE"),l:ci("LOT"),mac:ci("MAC #"),mo:ci("MODEL"),rm:ci("REMARKS"),is:ci("ISSUE"),e:ci("ASSIGNED"),st:ci("STATUS"),days:ci("DAYS OPEN")},G=(a,i)=>i<0?"":T(a[i]);
-const out=[];for(let r=hr+1;r<v.length;r++){const a=v[r]||[],l=G(a,c.l);if(!l)continue;out.push({sno:G(a,c.sno),d:G(a,c.d),l:l,mac:G(a,c.mac),mo:G(a,c.mo),rm:G(a,c.rm)||G(a,c.is),e:TC(G(a,c.e)),st:U(G(a,c.st)),days:num(G(a,c.days))})}return out}
+const h=(v[hr]||[]).map(U),ci=x=>h.indexOf(x),c={sno:ci("S.NO"),d:ci("ASSIG DATE"),l:ci("LOT"),mac:ci("MAC #"),mo:ci("MODEL"),rm:ci("REMARKS"),is:ci("ISSUE"),e:ci("ASSIGNED"),st:ci("STATUS"),days:ci("DAYS OPEN"),cd:ci("COMPLETION DATE")},G=(a,i)=>i<0?"":T(a[i]);
+const out=[];for(let r=hr+1;r<v.length;r++){const a=v[r]||[],l=G(a,c.l);if(!l)continue;out.push({sno:G(a,c.sno),d:G(a,c.d),l:l,mac:G(a,c.mac),mo:G(a,c.mo),rm:G(a,c.rm)||G(a,c.is),e:TC(G(a,c.e)),st:U(G(a,c.st)),days:num(G(a,c.days)),cd:G(a,c.cd)})}
+const mc=ci("MAC COST"),tc=ci("TOTAL COST"),sc=ci("SELLING");for(let r=hr-1;r>=0;r--){const a=v[r]||[];const t=num(a[tc]);if(tc>=0&&t){out.money={mac:num(a[mc])||0,cost:t,sell:num(a[sc])||0};break}}return out}
 
 return {parseCSV,parseDash,parseWT,parsePS,dk,mkey,lNorm,pKey,lotUnits,stockRows,TC};
 })();
@@ -280,7 +288,13 @@ function buildD(DASH,W,PL){
  const days=Object.entries(dayMap).sort((a,b)=>SR.dk(a[0])-SR.dk(b[0])).slice(-12);
  const units=lotProg.reduce((a,x)=>a+x.u,0),checked=lotProg.reduce((a,x)=>a+Math.min(x.c,x.u||x.c),0);
  const recM=months[F.cur][1],recP=F.cur?months[F.cur-1][1]:0,dlvOf=key=>W.filter(x=>SR.mkey(x.dl)===key).length,dlvM=dlvOf(F.ks[F.cur]),dlvP=F.cur?dlvOf(F.ks[F.cur-1]):0;
- return {recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
+ const wk=Date.now()-7*864e5,openAt=t=>W.filter(x=>{const r=SR.dk(x.d);if(!r||r>t)return false;const d=SR.dk(x.dl);return !d||d>t}).filter(x=>!(/^return/i.test(x.st||"")&&!SR.dk(x.dl))).length;
+ const open7=openAt(wk),openNow=openAt(Date.now()),money=PL.money||null,wk2=wk-7*864e5;
+ const dlvWk=W.filter(x=>{const d=SR.dk(x.dl);return d&&d>wk}).length,dlvWk0=W.filter(x=>{const d=SR.dk(x.dl);return d&&d>wk2&&d<=wk}).length;
+ const readyWk=PL.filter(x=>{const d=SR.dk(x.cd);return d&&d>wk}).length,pendAt=t=>PL.filter(x=>{const a=SR.dk(x.d);if(!a||a>t)return false;const c=SR.dk(x.cd);return !(/^READY/.test(x.st))||(c&&c>t)}).length;
+ const pend7=pendAt(wk),pendNow=pendAt(Date.now());
+ const logS=DASH.stock.log||[],chkWk=logS.filter(x=>SR.dk(x.d)>wk).reduce((a,x)=>a+x.c,0),chkWk0=logS.filter(x=>{const d=SR.dk(x.d);return d>wk2&&d<=wk}).reduce((a,x)=>a+x.c,0);
+ return {dlvWk,dlvWk0,readyWk,pend7,pendNow,chkWk,chkWk0,open7,openNow,money,recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
   allP:Object.entries(P).sort((a,b)=>b[1]-a[1]).map(([kk,v])=>[pn[kk],v]),allL:Object.entries(L).sort((a,b)=>b[1]-a[1]),
   appr:W.filter(x=>/APPROVAL/.test(x.n)).length,rw:W.filter(x=>/WARRANTY/.test(x.rw)).length,ret:W.filter(x=>/^return/i.test(x.st||"")).length,
   pk:DASH.pending.kpi,prow:DASH.pending.rows,lots:Object.entries(lots).sort((a,b)=>b[1][0]-a[1][0]),pm:pmAll.slice(fz),psN:PL.length,
@@ -308,6 +322,17 @@ const empTable=R=>{if(!R.length)return "";const cols=[["n","Employee"],["a","Ass
  const best={};cols.forEach(([k,,dir])=>{if(dir)best[k]=dir>0?Math.max(...R.map(r=>r[k])):Math.min(...R.map(r=>r[k]))});
  const rows=[...R].sort((a,b)=>(a.k||9)-(b.k||9));
  return `<div class="c full et"><h3>Employee performance<span>green = best in that column</span></h3><div class="tw"><table><thead><tr><th>#</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><td class="rk">${r.k===1?"🏆":r.k||"–"}</td>${cols.map(([k,,dir,suf])=>k==="n"?`<td class="nm"><span class="nmw"><span class="mini">${ini(r.n)}</span>${esc(r.n)}</span></td>`:`<td${dir&&r[k]===best[k]?' class="best"':""}>${typeof r[k]==="number"?Math.round(r[k]*10)/10:r[k]}${suf||""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`};
+const wtrend=(now,before,lowGood)=>{const d=now-before;if(!d)return chipC("= last week","n");const good=lowGood?d<0:d>0;return chipC(`${d>0?"▲":"▼"} ${Math.abs(d)} vs last week`,good?"g":"r")};
+const money=v=>v>=1e7?"₹"+(v/1e7).toFixed(2)+" Cr":v>=1e5?"₹"+(v/1e5).toFixed(1)+" L":"₹"+Math.round(v).toLocaleString("en-IN");
+function strip(){if(!D)return "";const lvl=(v,a,r)=>v>r?"red":v>a?"amb":"grn";const dW=D.openNow-D.open7,m=D.money;
+ const items=[
+  ["Open warranties",D.k.o,lvl(D.k.o,20,30),dW?`${dW>0?"▲":"▼"} ${Math.abs(dW)} vs last week`:"same as last week",dW>0?"bad":"good"],
+  ["Open over 30 days",D.old.length,lvl(D.old.length,0,3),D.old[0]?`oldest ${D.old[0].days} days`:"none",""],
+  ["Awaiting delivery",D.k.aw||0,lvl(D.k.aw||0,10,20),"ready for pickup",""],
+  ["Pending stock",D.pk.o,lvl(100-pct(D.pk.c,D.pk.a),50,75),`${pct(D.pk.c,D.pk.a)}% ready`,""],
+  ["Stock value",m?money(m.cost):"–","grn",m?`sells for ${money(m.sell)}`:"cost / selling","",1],
+  [`Delivered in ${D.flab[D.cur]}`,D.dlvM,D.dlvM>=D.dlvP?"grn":"amb",D.dlvP?`${D.dlvM>=D.dlvP?"▲":"▼"} ${Math.abs(pct(D.dlvM-D.dlvP,D.dlvP))}% vs ${D.flab[(D.cur+11)%12]}`:"",D.dlvM>=D.dlvP?"good":"bad"]];
+ return `<div class="strip">${items.map(i=>`<div class="si"><div class="sl"><i class="dot ${i[2]}"></i>${i[0]}</div><div class="sv">${i[5]?i[1]:N(i[1])}</div><div class="st ${i[4]}">${i[3]}</div></div>`).join("")}</div>`}
 const norm=a=>{const m=Math.max(...a,1);return a.map(v=>v/m*100)};
 const hero=(lab,chip,v,of,w,sub,spark,tip,axis)=>`<div class="c hero"><div class="lab">${lab}${chip}</div><div class="big">${N(v)}<small>${of}</small></div><div class="prog"><i data-w="${w}"></i></div><div class="sub">${sub}</div><div class="spark">${line(spark)}<span class="tip">${tip}</span></div><div class="axis">${axis.map(a=>`<span>${a}</span>`).join("")}</div></div>`;
 const listCard=(title,sub,rows)=>{if(!rows.length)return `<div class="c"><h3>${title}</h3><div class="kn">No data yet</div></div>`;const mx=rows[0][1];return `<div class="c"><h3>${title}<span>${sub}</span><em>scroll for more</em></h3><div class="two">${rows.map((r,i)=>`<div class="pr ${i<3?"ld":""}"><div class="hd"><span class="n">${i+1}</span><span class="nm" title="${esc(r[0])}">${esc(r[0])}</span><em>${r[1]}</em></div><div class="tr"><i data-w="${r[1]/mx*100}" ${i<3?"":'style="background:var(--mu2)"'}></i></div></div>`).join("")}</div></div>`};
@@ -319,8 +344,8 @@ function vW(){const k=D.k,R=D.rows,S=D.st;
  Object.keys(S).filter(x=>!["Pending","Out for repair","Searching parts","Awaiting Delivery"].includes(x)).forEach(x=>open.push([x,S[x],"#a3a8b8"]));
  const mx=D.months.slice(0,D.cur+1),bi=mx.reduce((b,m,i)=>m[1]>mx[b][1]?i:b,0),top=nice(Math.max(...mx.map(m=>m[1]),1));
  const avgC=R.length?+(sum(R,r=>r.avg)/R.length).toFixed(1):0,ot=R.length?Math.round(sum(R,r=>r.ot)/R.length):0;
- return `<div class="grid">${hero("Delivered this year",chipC(k.rate||pct(k.c,k.a)+"%","g"),k.c,`of ${k.a} received`,pct(k.c,k.a),`${k.o} still open · ${k.aw||0} ready for pickup`,norm(D.dlvCum),`${k.c} delivered so far`,D.flab.slice(0,D.cur+1))}
- ${kpi("Open now",k.o,0,"","machines with the team",(S["Searching parts"]?chipC(S["Searching parts"]+" need parts","r"):""))}
+ return `<div class="grid">${hero("Delivered this year",chipC(k.rate||pct(k.c,k.a)+"%","g"),k.c,`of ${k.a} received`,pct(k.c,k.a),`${k.o} still open · ${D.dlvWk} delivered this week, ${D.dlvWk0} last week`,norm(D.dlvCum),`${k.c} delivered so far`,D.flab.slice(0,D.cur+1))}
+ ${kpi("Open now",k.o,0,"",`with the team${S["Searching parts"]?" · "+S["Searching parts"]+" need parts":""}`,wtrend(D.openNow,D.open7,1))}
  ${kpi("Awaiting delivery",k.aw||0,0,"","fixed, waiting for customer",chipC("ready","g"))}
  <div class="c side"><h3>Open over 30 days<span>${D.old.length}</span></h3><div class="olist">${D.old.length?D.old.map((o,i)=>`<div class="ol ${i?"":"hot"}"><div class="d"><b>${o.days==null?"–":o.days}</b><small>days</small></div><div class="sep"></div><div class="t"><b>${esc(o.l)} #${esc(o.mac)}</b><small>${esc(o.mo)}${o.is?" · "+esc(o.is):""}</small><small>${esc(o.p)} · ${esc(o.e||"–")}</small></div></div>`).join(""):`<div class="kn" style="margin-top:12px">${D.hasW?"No machine open over 30 days 🎉":"Warranty Tracker not readable"}</div>`}</div><div class="foot"><span>Open total: <b style="color:var(--ink)">${D.openN}</b></span><span>Avg open ${R.length?Math.round(sum(R,r=>r.pd)/R.length):0} d</span></div></div>
  ${kpi(`Received in ${D.flab[D.cur]}`,D.recM,0,"",`${D.recP} in ${D.flab[(D.cur+11)%12]}`,trend(D.recM,D.recP))}
@@ -333,19 +358,19 @@ function vW(){const k=D.k,R=D.rows,S=D.st;
  <div class="c"><h3>Warranty type<span>of ${D.tot}</span></h3>${[["On approval",D.appr,"no display, no power or out of warranty","#d98a1c"],["Re-warranty",D.rw,"came back a second time","#6d5dfc"],["Return",D.ret,"sent back to customer","#e0475e"]].map(t=>`<div class="ty">${ringC(D.tot?t[1]/D.tot*100:0,pct(t[1],D.tot)+"%",t[3])}<div><b>${t[0]}</b><small>${t[2]}</small></div><em>${N(t[1])}</em></div>`).join("")}</div></div>`}
 function vP(){const k=D.pk,R=D.prow,L=D.lots,mx=L.length?L[0][1][0]:1,done=R.filter(r=>r.c),fast=[...R].sort((a,b)=>b.c-a.c)[0];
  const pmMax=Math.max(...D.pm.map(m=>m[1]),1),pi=D.pm.findIndex(m=>m[1]===pmMax),top=nice(pmMax);
- return `<div class="grid">${hero("Ready to sell",chipC(k.rate||pct(k.c,k.a)+"%","a"),k.c,`of ${k.a} machines`,pct(k.c,k.a),`${k.o} still pending${k.top?" · top: "+esc(k.top):""}`,norm(D.pm.map(m=>m[1])),`Peak · ${D.pm[pi]?D.pm[pi][0]:""} ${pmMax}`,D.pm.map(m=>m[0]))}
- ${kpi("Still pending",k.o,0,"","machines being worked on",chipC(pct(k.o,k.a)+"%","r"))}
+ return `<div class="grid">${hero("Ready to sell",chipC(k.rate||pct(k.c,k.a)+"%","a"),k.c,`of ${k.a} machines`,pct(k.c,k.a),`${k.o} still pending · ${D.readyWk} made ready this week`,norm(D.pm.map(m=>m[1])),`Peak · ${D.pm[pi]?D.pm[pi][0]:""} ${pmMax}`,D.pm.map(m=>m[0]))}
+ ${kpi("Still pending",k.o,0,"",`${pct(k.o,k.a)}% of all machines`,wtrend(D.pendNow,D.pend7,1))}
  ${kpi("Pending 30+ days",D.p30,0,"",`of ${k.o} pending machines`,chipC("oldest","a"))}
  <div class="c side"><h3>Lots<span>${L.length} lots</span><em>Ready / pending</em></h3><div class="pl" style="overflow:auto;max-height:440px">${L.map(l=>`<div class="s"><div>${esc(l[0])}<span>${l[1][1]} ready</span></div><div>${l[1][0]}</div></div><div class="bar" style="width:${l[1][0]/mx*100}%"><i data-w="${pct(l[1][1],l[1][0])}" style="background:#1fa971"></i><i data-w="${100-pct(l[1][1],l[1][0])}" style="background:#e0a34a"></i></div>`).join("")||'<div class="kn">Pending Stock not readable</div>'}</div></div>
  ${kpi("Avg days to ready",done.length?+(sum(done,r=>r.avg)/done.length).toFixed(1):0,1,"days","assigned → ready")}
- ${kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
+ ${D.money?`<div class="c"><div class="lab">Stock value${chipC((D.money.sell>=D.money.cost?"+":"")+money(D.money.sell-D.money.cost)+" margin",D.money.sell>=D.money.cost?"g":"r")}</div><div class="kv">${money(D.money.cost)}</div><div class="kn">total cost · sells for ${money(D.money.sell)}</div><div class="kn">machines ${money(D.money.mac)} + parts ${money(D.money.cost-D.money.mac)}</div></div>`:kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
  <div class="row2">${bars(D.pm,pi,[top,top/2,0],`Machines added per month<span>by assign date</span><em>Tap a month</em>`,`<div><small>Total</small><b>${k.a}</b></div><div><small>Ready</small><b>${k.c}</b></div><div><small>Pending</small><b>${k.o}</b></div>`,99,"added")}
  ${pipeline("Ready vs pending",k.a,[["Ready",k.c,"#1fa971"],["Pending",k.o,"#e0a34a"]])}
  ${rank(R,r=>r.s,r=>`${r.c} ready · ${r.r}% done`,"Team ranking")}</div>`}
 function vS(){const S=D.stock,dm=Math.max(...D.days.map(d=>d[1]),1),left=Math.max(0,D.units-D.checked),best=[...S].sort((a,b)=>b.avg-a.avg)[0],dsum=sum(S,s=>s.d),lab=d=>{const t=SR.dk(d);if(!t)return d;const x=new Date(t);return x.getUTCDate()+" "+MN3[x.getUTCMonth()]};
  const top=nice(dm);
  return `<div class="grid">${hero("Units checked",chipC(pct(D.checked,D.units)+"%","g"),D.checked,`of ${D.units} units`,pct(D.checked,D.units),`${D.lotProg.length} lots · ${left} left to check`,norm(D.days.map(d=>d[1])),`Best day · ${dm}`,D.days.length?[lab(D.days[0][0]),lab(D.days.at(-1)[0])]:[])}
- ${kpi("Best avg / day",best?best.avg:0,1,"units",best?esc(best.n):"–",chipC("#1","g"))}
+ ${kpi("Checked this week",D.chkWk,0,"units",`${D.chkWk0} the week before`,(left?wtrend(D.chkWk,D.chkWk0,0):chipC("all lots done","g")))}
  ${kpi("Days worked",dsum,0,"",`across ${S.length} people`)}
  <div class="c side"><h3>Per person<span>units</span></h3><div class="pl">${[...S].sort((a,b)=>b.c-a.c).map(s=>`<div class="s"><div>${esc(s.n)}<span>${s.d} days</span></div><div>${s.c}</div></div><div class="bar"><i data-w="${s.c/Math.max(...S.map(x=>x.c),1)*100}" style="background:var(--ink)"></i></div>`).join("")}</div></div>
  ${kpi("Team avg / day",dsum?+(D.checked/dsum).toFixed(1):0,1,"units","per person per day")}
@@ -383,7 +408,7 @@ function chrome(){const T=TABS();
 }
 function render(anim){chrome();if(!D){document.getElementById("view").innerHTML='<div class="c in">Loading data from Google Sheets…</div>';return}
  let html;try{html=tab==="w"?vW():tab==="p"?vP():tab==="s"?vS():vO()}catch(e){console.error(e);html=`<div class="c in">Something in the sheet looks different: ${esc(e.message)}</div>`}
- document.getElementById("view").innerHTML=html;
+ document.getElementById("view").innerHTML=strip()+html;
  if(anim)animate();else{document.querySelectorAll("#view .c").forEach(c=>{c.style.transition="none";c.classList.add("in")});document.querySelectorAll("#view [data-h],#view [data-w],#view .fg,#view .spark .ln,#view .cnt").forEach(e=>e.style.transition="none");animate();document.querySelectorAll("#view .cnt").forEach(el=>el.textContent=(+el.dataset.v||0).toFixed(+el.dataset.d))}
 }
 document.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t&&t.dataset.t!==tab){tab=t.dataset.t;try{localStorage.setItem("mtlab-tab",tab)}catch(_){}render(true);window.scrollTo({top:0,behavior:"smooth"});return}
