@@ -156,6 +156,8 @@ html.dark .lr .tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .st{font-size:10.5px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st.bad{color:var(--red)}.st.good{color:var(--grn)}
 .split{display:flex;gap:18px;margin-top:12px}.split div{min-width:0}.split b{display:block;font-size:17px;font-weight:600}.split div>span{font-size:10.5px;color:var(--mu)}
 .sbar{display:flex;gap:3px;height:6px;margin-top:10px;border-radius:99px;overflow:hidden;background:var(--soft)}.sbar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.hist td{vertical-align:top}.hist th,.hist td{text-align:left!important}.hist td b{display:block;font-weight:600}.hist td small{display:block;color:var(--mu);font-size:10.5px;font-weight:500}
+.hist td.mo{font-weight:600}.hist td.ov b{color:var(--grn)}.hist table{min-width:560px}
 .rings{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
 .rings div{text-align:center}.rings .ring{width:72px;height:72px;margin:0 auto}.rings .ring text{font-size:13px}.rings b{display:block;font-size:12px;margin-top:6px}.rings small{font-size:10.5px;color:var(--mu)}
 .row3{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:14px;margin-top:14px}
@@ -303,11 +305,17 @@ function buildD(DASH,W,PL){
  const readyWk=PL.filter(x=>{const d=SR.dk(x.cd);return d&&d>wk}).length,pendAt=t=>PL.filter(x=>{const a=SR.dk(x.d);if(!a||a>t)return false;const c=SR.dk(x.cd);return !(/^READY/.test(x.st))||(c&&c>t)}).length;
  const pend7=pendAt(wk),pendNow=pendAt(Date.now());
  const logS=DASH.stock.log||[],chkWk=logS.filter(x=>SR.dk(x.d)>wk).reduce((a,x)=>a+x.c,0),chkWk0=logS.filter(x=>{const d=SR.dk(x.d);return d>wk2&&d<=wk}).reduce((a,x)=>a+x.c,0);
- const pw={},add=(n,k,v)=>{if(!n)return;(pw[n]||(pw[n]={n,w:0,p:0,s:0}))[k]+=v};
- W.forEach(x=>{const d=SR.dk(x.dl);if(d&&d>wk)add(x.e,"w",1)});PL.forEach(x=>{const d=SR.dk(x.cd);if(d&&d>wk)add(x.e,"p",1)});logS.forEach(x=>{if(SR.dk(x.d)>wk)add(x.e,"s",x.c)});
- const PW=Object.values(pw),mxw={w:Math.max(0,...PW.map(x=>x.w)),p:Math.max(0,...PW.map(x=>x.p)),s:Math.max(0,...PW.map(x=>x.s))},cats=["w","p","s"].filter(c=>mxw[c]>0);
- PW.forEach(x=>{x.sc=cats.length?Math.round(cats.reduce((a,c)=>a+x[c]/mxw[c],0)/cats.length*100):0});PW.sort((a,b)=>b.sc-a.sc);
- return {pweek:PW,dlvWk,dlvWk0,readyWk,pend7,pendNow,chkWk,chkWk0,open7,openNow,money,recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
+ const mk=d=>SR.mkey(d),agg=key=>{const pw={},add=(n,k,v)=>{if(!n)return;(pw[n]||(pw[n]={n,w:0,p:0,s:0}))[k]+=v};
+  W.forEach(x=>{if(x.dl&&mk(x.dl)===key)add(x.e,"w",1)});PL.forEach(x=>{if(x.cd&&mk(x.cd)===key)add(x.e,"p",1)});logS.forEach(x=>{if(mk(x.d)===key)add(x.e,"s",x.c)});
+  const P=Object.values(pw),mx={w:Math.max(0,...P.map(x=>x.w)),p:Math.max(0,...P.map(x=>x.p)),s:Math.max(0,...P.map(x=>x.s))},cats=["w","p","s"].filter(c=>mx[c]>0);
+  P.forEach(x=>{x.sc=cats.length?Math.round(cats.reduce((a,c)=>a+x[c]/mx[c],0)/cats.length*100):0});P.sort((a,b)=>b.sc-a.sc||(b.w+b.p+b.s)-(a.w+a.p+a.s));
+  const lead=c=>{const t=[...P].sort((a,b)=>b[c]-a[c])[0];return t&&t[c]>0?{n:t.n,v:t[c]}:null};
+  return {key,P,w:lead("w"),p:lead("p"),s:lead("s")}};
+ const nowKey=(()=>{const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")})();
+ const mset=new Set([nowKey]);W.forEach(x=>x.dl&&mset.add(mk(x.dl)));PL.forEach(x=>x.cd&&mset.add(mk(x.cd)));logS.forEach(x=>mset.add(mk(x.d)));
+ const hist=[...mset].filter(k=>k&&k<=nowKey).sort().reverse().map(agg).filter(h=>h.key===nowKey||h.P.length);
+ const PW=(hist[0]&&hist[0].P.length&&hist[0].P[0].sc)?hist[0]:(hist[1]||hist[0]);
+ return {pmonth:PW,hist,nowKey,dlvWk,dlvWk0,readyWk,pend7,pendNow,chkWk,chkWk0,open7,openNow,money,recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
   allP:Object.entries(P).sort((a,b)=>b[1]-a[1]).map(([kk,v])=>[pn[kk],v]),allL:Object.entries(L).sort((a,b)=>b[1]-a[1]),
   appr:W.filter(x=>/APPROVAL/.test(x.n)).length,rw:W.filter(x=>/WARRANTY/.test(x.rw)).length,ret:W.filter(x=>/^return/i.test(x.st||"")).length,
   pk:DASH.pending.kpi,prow:DASH.pending.rows,lots:Object.entries(lots).sort((a,b)=>b[1][0]-a[1][0]),pm:pmAll.slice(fz),psN:PL.length,
@@ -336,8 +344,11 @@ const empTable=R=>{if(!R.length)return "";const cols=[["n","Employee"],["a","Ass
  const rows=[...R].sort((a,b)=>(a.k||9)-(b.k||9));
  return `<div class="c full et"><h3>Employee performance<span>green = best in that column</span></h3><div class="tw"><table><thead><tr><th>#</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><td class="rk">${r.k===1?"🏆":r.k||"–"}</td>${cols.map(([k,,dir,suf])=>k==="n"?`<td class="nm"><span class="nmw"><span class="mini">${ini(r.n)}</span>${esc(r.n)}</span></td>`:`<td${dir&&r[k]===best[k]?' class="best"':""}>${typeof r[k]==="number"?Math.round(r[k]*10)/10:r[k]}${suf||""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`};
 const wtrend=(now,before,lowGood)=>{const d=now-before;if(!d)return chipC("= last week","n");const good=lowGood?d<0:d>0;return chipC(`${d>0?"▲":"▼"} ${Math.abs(d)}<span class="wl"> vs last week</span>`,good?"g":"r")};
-function potw(){const P=D.pweek;if(!P.length||!P[0].sc)return `<div class="c potw"><div class="lab">Performer of the week</div><div class="kn" style="margin-top:8px">No work recorded in the last 7 days yet</div></div>`;const t=P[0];
- return `<div class="c potw"><div class="pw-l"><div class="medal">🏆</div><div><div class="lab">Performer of the week<span class="rt chip g">last 7 days</span></div><div class="pw-n">${esc(t.n)}</div><div class="kn">${t.w} warranties delivered · ${t.p} machines made ready · ${t.s} units checked</div></div></div><div class="pw-r">${P.slice(1).map((x,i)=>`<div><span>${i+2}. ${esc(x.n)}</span><em>${x.w} · ${x.p} · ${x.s}</em></div>`).join("")}<small>delivered · ready · checked</small></div></div>`}
+const mlab=k=>{const [y,m]=k.split("-");return ["January","February","March","April","May","June","July","August","September","October","November","December"][+m-1]+" "+y};
+function potw(){const H=D.pmonth;if(!H||!H.P.length||!H.P[0].sc)return `<div class="c potw"><div class="lab">Performer of the month</div><div class="kn" style="margin-top:8px">No work recorded this month yet</div></div>`;const P=H.P,t=P[0],cur=H.key===D.nowKey;
+ return `<div class="c potw"><div class="pw-l"><div class="medal">🏆</div><div><div class="lab"><span class="lt">Performer of the month</span><span class="rt chip g">${mlab(H.key)}${cur?" · so far":""}</span></div><div class="pw-n">${esc(t.n)}</div><div class="kn">${t.w} warranties delivered · ${t.p} machines made ready · ${t.s} units checked</div></div></div><div class="pw-r">${P.slice(1).map((x,i)=>`<div><span>${i+2}. ${esc(x.n)}</span><em>${x.w} · ${x.p} · ${x.s}</em></div>`).join("")}<small>delivered · ready · checked</small></div></div>`}
+function histCard(){const H=D.hist.filter(h=>h.P.length);if(!H.length)return "";const cell=(o,u)=>o?`<b>${esc(o.n)}</b><small>${o.v} ${u}</small>`:`<small>–</small>`;
+ return `<div class="c full et hist"><h3>Employee of the month<span>winner in each area, and overall</span></h3><div class="tw"><table><thead><tr><th>Month</th><th>🏆 Overall</th><th>Warranty</th><th>Pending stock</th><th>Stock checking</th></tr></thead><tbody>${H.map(h=>`<tr><td class="mo">${mlab(h.key)}${h.key===D.nowKey?'<small>so far</small>':""}</td><td class="ov">${h.P[0]&&h.P[0].sc?`<b>${esc(h.P[0].n)}</b><small>score ${h.P[0].sc}</small>`:"<small>–</small>"}</td><td>${cell(h.w,"delivered")}</td><td>${cell(h.p,"made ready")}</td><td>${cell(h.s,"units")}</td></tr>`).join("")}</tbody></table></div></div>`}
 const money=v=>{const s=v<0?"-":"";v=Math.abs(v);return s+(v>=1e7?"Rs "+(v/1e7).toFixed(2)+" Cr":v>=1e5?"Rs "+(v/1e5).toFixed(1)+" lac":"Rs "+Math.round(v).toLocaleString("en-PK"))};
 function strip(){if(!D||tab==="o")return "";const lvl=(v,a,r)=>v>r?"red":v>a?"amb":"grn",m=D.money,wk=(now,before,lowGood)=>{const d=now-before;return [d?`${d>0?"▲":"▼"} ${Math.abs(d)} vs last week`:"same as last week",d?((lowGood?d<0:d>0)?"good":"bad"):""]};
  let items=[];
@@ -413,7 +424,7 @@ function vO(){const st={};D.stock.forEach(s=>st[s.n]=s.s);const ps={};D.prow.for
  <div class="grid og2">
  ${kpi("Team average",avg(x=>x.o),0,"%","overall score",chipC(C.length+" people","n"))}
  ${kpi("Weakest area",areas[0][1],0,"%",`${areas[0][0]} average`,chipC("focus","r"))}</div>
- <div class="row2 o3">${pipeline("Warranty","score",C.map(x=>[x.n,x.w+"%","#6d5dfc",0,[[x.w,"#6d5dfc"]],100]))}${pipeline("Pending stock","score",C.map(x=>[x.n,x.p+"%","#e0a34a",0,[[x.p,"#e0a34a"]],100]))}${pipeline("Stock checking","score",C.map(x=>[x.n,x.st+"%","#1fa971",0,[[x.st,"#1fa971"]],100]))}</div>`}
+ <div class="row2 o3">${pipeline("Warranty","score",C.map(x=>[x.n,x.w+"%","#6d5dfc",0,[[x.w,"#6d5dfc"]],100]))}${pipeline("Pending stock","score",C.map(x=>[x.n,x.p+"%","#e0a34a",0,[[x.p,"#e0a34a"]],100]))}${pipeline("Stock checking","score",C.map(x=>[x.n,x.st+"%","#1fa971",0,[[x.st,"#1fa971"]],100]))}</div>${histCard()}`}
 /* ================= render ================= */
 function TABS(){return [["w","Warranty",D?D.k.o:""],["p","Pending stock",D?D.pk.o:""],["s","Stock checking",""],["o","Overall",""]]}
 function animate(){
