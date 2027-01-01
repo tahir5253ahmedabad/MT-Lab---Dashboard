@@ -190,6 +190,7 @@ html.dark .lr .tr i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
  .grid.og{grid-template-columns:1fr 1fr}.grid.og .hero{grid-column:span 2}.grid.og .big{font-size:32px}.grid.og .big small{display:block;margin:6px 0 0;font-size:13px}
  .rings{grid-template-columns:1fr 1fr;gap:18px 10px}
  .strip{display:none!important}
+ .wl{display:none}
  .x-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;scrollbar-width:none;margin:0 -14px 12px;border-left:0;border-right:0;border-radius:0}.strip::-webkit-scrollbar{display:none}
  .si{flex:0 0 31%;scroll-snap-align:start;padding:9px 12px}.si:first-child{padding-left:16px}.sl{font-size:9.5px;gap:5px}.dot{width:6px;height:6px}.sv{font-size:16px;margin-top:3px}.st{font-size:9px}
  .potw{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:10px}.pw-r{min-width:0}.pw-n{font-size:22px}.medal{width:46px;height:46px;font-size:22px}
@@ -334,10 +335,10 @@ const empTable=R=>{if(!R.length)return "";const cols=[["n","Employee"],["a","Ass
  const best={};cols.forEach(([k,,dir])=>{if(dir)best[k]=dir>0?Math.max(...R.map(r=>r[k])):Math.min(...R.map(r=>r[k]))});
  const rows=[...R].sort((a,b)=>(a.k||9)-(b.k||9));
  return `<div class="c full et"><h3>Employee performance<span>green = best in that column</span></h3><div class="tw"><table><thead><tr><th>#</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><td class="rk">${r.k===1?"🏆":r.k||"–"}</td>${cols.map(([k,,dir,suf])=>k==="n"?`<td class="nm"><span class="nmw"><span class="mini">${ini(r.n)}</span>${esc(r.n)}</span></td>`:`<td${dir&&r[k]===best[k]?' class="best"':""}>${typeof r[k]==="number"?Math.round(r[k]*10)/10:r[k]}${suf||""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`};
-const wtrend=(now,before,lowGood)=>{const d=now-before;if(!d)return chipC("= last week","n");const good=lowGood?d<0:d>0;return chipC(`${d>0?"▲":"▼"} ${Math.abs(d)} vs last week`,good?"g":"r")};
+const wtrend=(now,before,lowGood)=>{const d=now-before;if(!d)return chipC("= last week","n");const good=lowGood?d<0:d>0;return chipC(`${d>0?"▲":"▼"} ${Math.abs(d)}<span class="wl"> vs last week</span>`,good?"g":"r")};
 function potw(){const P=D.pweek;if(!P.length||!P[0].sc)return `<div class="c potw"><div class="lab">Performer of the week</div><div class="kn" style="margin-top:8px">No work recorded in the last 7 days yet</div></div>`;const t=P[0];
  return `<div class="c potw"><div class="pw-l"><div class="medal">🏆</div><div><div class="lab">Performer of the week<span class="rt chip g">last 7 days</span></div><div class="pw-n">${esc(t.n)}</div><div class="kn">${t.w} warranties delivered · ${t.p} machines made ready · ${t.s} units checked</div></div></div><div class="pw-r">${P.slice(1).map((x,i)=>`<div><span>${i+2}. ${esc(x.n)}</span><em>${x.w} · ${x.p} · ${x.s}</em></div>`).join("")}<small>delivered · ready · checked</small></div></div>`}
-const money=v=>v>=1e7?"₹"+(v/1e7).toFixed(2)+" Cr":v>=1e5?"₹"+(v/1e5).toFixed(1)+" L":"₹"+Math.round(v).toLocaleString("en-IN");
+const money=v=>{const s=v<0?"-":"";v=Math.abs(v);return s+(v>=1e7?"Rs "+(v/1e7).toFixed(2)+" Cr":v>=1e5?"Rs "+(v/1e5).toFixed(1)+" lac":"Rs "+Math.round(v).toLocaleString("en-PK"))};
 function strip(){if(!D||tab==="o")return "";const lvl=(v,a,r)=>v>r?"red":v>a?"amb":"grn",m=D.money,wk=(now,before,lowGood)=>{const d=now-before;return [d?`${d>0?"▲":"▼"} ${Math.abs(d)} vs last week`:"same as last week",d?((lowGood?d<0:d>0)?"good":"bad"):""]};
  let items=[];
  if(tab==="w"){const t=wk(D.openNow,D.open7,1);items=[
@@ -389,7 +390,7 @@ function vP(){const k=D.pk,R=D.prow,L=D.lots,mx=L.length?L[0][1][0]:1,done=R.fil
  ${kpi("Pending 30+ days",D.p30,0,"",`of ${k.o} pending machines`,chipC("oldest","a"))}
  <div class="c side"><h3>Lots<span>${L.length} lots</span><em>Ready / pending</em></h3><div class="pl" style="overflow:auto;max-height:440px">${L.map(l=>`<div class="s"><div>${esc(l[0])}<span>${l[1][1]} ready</span></div><div>${l[1][0]}</div></div><div class="bar" style="width:${l[1][0]/mx*100}%"><i data-w="${pct(l[1][1],l[1][0])}" style="background:#1fa971"></i><i data-w="${100-pct(l[1][1],l[1][0])}" style="background:#e0a34a"></i></div>`).join("")||'<div class="kn">Pending Stock not readable</div>'}</div></div>
  ${kpi("Avg days to ready",done.length?+(sum(done,r=>r.avg)/done.length).toFixed(1):0,1,"days","assigned → ready")}
- ${D.money?`<div class="c"><div class="lab">Stock value${chipC((D.money.sell>=D.money.cost?"+":"")+money(D.money.sell-D.money.cost)+" margin",D.money.sell>=D.money.cost?"g":"r")}</div><div class="kv">${money(D.money.cost)}</div><div class="kn">total cost · sells for ${money(D.money.sell)}</div><div class="kn">machines ${money(D.money.mac)} + parts ${money(D.money.cost-D.money.mac)}</div></div>`:kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
+ ${D.money?`<div class="c"><div class="lab"><span class="lt">Stock value</span>${chipC((D.money.sell>=D.money.cost?"+":"")+money(D.money.sell-D.money.cost)+'<span class="wl"> margin</span>',D.money.sell>=D.money.cost?"g":"r")}</div><div class="kv">${money(D.money.cost)}</div><div class="kn">total cost · sells for ${money(D.money.sell)}</div><div class="kn">machines ${money(D.money.mac)} + parts ${money(D.money.cost-D.money.mac)}</div></div>`:kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
  <div class="row2">${bars(D.pm,pi,[top,top/2,0],`Machines added per month<span>by assign date</span><em>Tap a month</em>`,`<div><small>Total</small><b>${k.a}</b></div><div><small>Ready</small><b>${k.c}</b></div><div><small>Pending</small><b>${k.o}</b></div>`,99,"added")}
  ${pipeline("Ready vs pending",k.a,[["Ready",k.c,"#1fa971"],["Pending",k.o,"#e0a34a"]])}
  ${rank(R,r=>r.s,r=>`${r.c} ready · ${r.r}% done`,"Team ranking")}</div>`}
