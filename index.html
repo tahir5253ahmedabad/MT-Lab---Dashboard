@@ -302,7 +302,7 @@ function buildD(DASH,W,PL){
  const wk=Date.now()-7*864e5,openAt=t=>W.filter(x=>{const r=SR.dk(x.d);if(!r||r>t)return false;const d=SR.dk(x.dl);return !d||d>t}).filter(x=>!(/^return/i.test(x.st||"")&&!SR.dk(x.dl))).length;
  const open7=openAt(wk),openNow=openAt(Date.now()),money=PL.money||null,wk2=wk-7*864e5;
  const dlvWk=W.filter(x=>{const d=SR.dk(x.dl);return d&&d>wk}).length,dlvWk0=W.filter(x=>{const d=SR.dk(x.dl);return d&&d>wk2&&d<=wk}).length;
- const readyWk=PL.filter(x=>{const d=SR.dk(x.cd);return d&&d>wk}).length,pendAt=t=>PL.filter(x=>{const a=SR.dk(x.d);if(!a||a>t)return false;const c=SR.dk(x.cd);return !(/^READY/.test(x.st))||(c&&c>t)}).length;
+ const readyWk=PL.filter(x=>{const d=SR.dk(x.cd);return d&&d>wk}).length,readyWk0=PL.filter(x=>{const d=SR.dk(x.cd);return d&&d>wk-7*864e5&&d<=wk}).length,pendAt=t=>PL.filter(x=>{const a=SR.dk(x.d);if(!a||a>t)return false;const c=SR.dk(x.cd);return !(/^READY/.test(x.st))||(c&&c>t)}).length;
  const pend7=pendAt(wk),pendNow=pendAt(Date.now());
  const logS=DASH.stock.log||[],chkWk=logS.filter(x=>SR.dk(x.d)>wk).reduce((a,x)=>a+x.c,0),chkWk0=logS.filter(x=>{const d=SR.dk(x.d);return d>wk2&&d<=wk}).reduce((a,x)=>a+x.c,0);
  const mk=d=>SR.mkey(d),agg=key=>{const pw={},add=(n,k,v)=>{if(!n)return;(pw[n]||(pw[n]={n,w:0,p:0,s:0}))[k]+=v};
@@ -315,7 +315,7 @@ function buildD(DASH,W,PL){
  const mset=new Set([nowKey]);W.forEach(x=>x.dl&&mset.add(mk(x.dl)));PL.forEach(x=>x.cd&&mset.add(mk(x.cd)));logS.forEach(x=>mset.add(mk(x.d)));
  const hist=[...mset].filter(k=>k&&k<=nowKey).sort().reverse().map(agg).filter(h=>h.key===nowKey||h.P.length);
  const PW=(hist[0]&&hist[0].P.length&&hist[0].P[0].sc)?hist[0]:(hist[1]||hist[0]);
- return {pmonth:PW,hist,nowKey,dlvWk,dlvWk0,readyWk,pend7,pendNow,chkWk,chkWk0,open7,openNow,money,recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
+ return {readyWk0,pmonth:PW,hist,nowKey,dlvWk,dlvWk0,readyWk,pend7,pendNow,chkWk,chkWk0,open7,openNow,money,recM,recP,dlvM,dlvP,k,rows,st,old,months,cur:F.cur,flab:F.lab,dlvCum,tot:W.length,openN:open.length,over30:open.filter(x=>(x.days||0)>30).length,
   allP:Object.entries(P).sort((a,b)=>b[1]-a[1]).map(([kk,v])=>[pn[kk],v]),allL:Object.entries(L).sort((a,b)=>b[1]-a[1]),
   appr:W.filter(x=>/APPROVAL/.test(x.n)).length,rw:W.filter(x=>/WARRANTY/.test(x.rw)).length,ret:W.filter(x=>/^return/i.test(x.st||"")).length,
   pk:DASH.pending.kpi,prow:DASH.pending.rows,lots:Object.entries(lots).sort((a,b)=>b[1][0]-a[1][0]),pm:pmAll.slice(fz),psN:PL.length,
@@ -362,9 +362,8 @@ function strip(){if(!D||tab==="o")return "";const lvl=(v,a,r)=>v>r?"red":v>a?"am
  else if(tab==="p"){const t=wk(D.pendNow,D.pend7,1);items=[
   ["Pending stock",D.pk.o,lvl(100-pct(D.pk.c,D.pk.a),50,75),t[0],t[1]],
   ["Ready to sell",D.pk.c,lvl(100-pct(D.pk.c,D.pk.a),50,75),`${pct(D.pk.c,D.pk.a)}% of ${D.pk.a}`,""],
-  ["Pending 30+ days",D.p30,lvl(D.p30,20,50),`of ${D.pk.o} pending`,""],
-  ["Stock value",m?money(m.cost):"–","grn",m?`sells for ${money(m.sell)}`:"cost / selling","",1],
-  ["Made ready this week",D.readyWk,D.readyWk?"grn":"amb","from Completion Date",""]]}
+  ["Made ready this week",D.readyWk,D.readyWk>=D.readyWk0?"grn":"amb",`${D.readyWk0} the week before`,D.readyWk>=D.readyWk0?"good":"bad"],
+  ["Avg days to ready",(D.prow.filter(r=>r.c).length?(sum(D.prow.filter(r=>r.c),r=>r.avg)/D.prow.filter(r=>r.c).length).toFixed(1):0)+" days","grn","assigned → ready","",1]]}
  else if(tab==="s"){const left=Math.max(0,D.units-D.checked);items=[
   ["Units checked",D.checked,"grn",`of ${D.units} units`,""],
   ["Left to check",left,left?"amb":"grn",left?"still to do":"all lots done",""],
@@ -398,10 +397,10 @@ function vP(){const k=D.pk,R=D.prow,L=D.lots,mx=L.length?L[0][1][0]:1,done=R.fil
  const pmMax=Math.max(...D.pm.map(m=>m[1]),1),pi=D.pm.findIndex(m=>m[1]===pmMax),top=nice(pmMax);
  return `<div class="grid">${hero("Ready to sell",chipC(k.rate||pct(k.c,k.a)+"%","a"),k.c,`of ${k.a} machines`,pct(k.c,k.a),`${k.o} still pending · ${D.readyWk} made ready this week`,norm(D.pm.map(m=>m[1])),`Peak · ${D.pm[pi]?D.pm[pi][0]:""} ${pmMax}`,D.pm.map(m=>m[0]))}
  ${kpi("Still pending",k.o,0,"",`${pct(k.o,k.a)}% of all machines`,wtrend(D.pendNow,D.pend7,1))}
- ${kpi("Pending 30+ days",D.p30,0,"",`of ${k.o} pending machines`,chipC("oldest","a"))}
+ ${kpi("Ready this week",D.readyWk,0,"",`${D.readyWk0} the week before`,wtrend(D.readyWk,D.readyWk0,0))}
  <div class="c side"><h3>Lots<span>${L.length} lots</span><em>Ready / pending</em></h3><div class="pl" style="overflow:auto;max-height:440px">${L.map(l=>`<div class="s"><div>${esc(l[0])}<span>${l[1][1]} ready</span></div><div>${l[1][0]}</div></div><div class="bar" style="width:${l[1][0]/mx*100}%"><i data-w="${pct(l[1][1],l[1][0])}" style="background:#1fa971"></i><i data-w="${100-pct(l[1][1],l[1][0])}" style="background:#e0a34a"></i></div>`).join("")||'<div class="kn">Pending Stock not readable</div>'}</div></div>
  ${kpi("Avg days to ready",done.length?+(sum(done,r=>r.avg)/done.length).toFixed(1):0,1,"days","assigned → ready")}
- ${D.money?`<div class="c"><div class="lab"><span class="lt">Stock value</span>${chipC((D.money.sell>=D.money.cost?"+":"")+money(D.money.sell-D.money.cost)+'<span class="wl"> margin</span>',D.money.sell>=D.money.cost?"g":"r")}</div><div class="kv">${money(D.money.cost)}</div><div class="kn">total cost · sells for ${money(D.money.sell)}</div><div class="kn">machines ${money(D.money.mac)} + parts ${money(D.money.cost-D.money.mac)}</div></div>`:kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
+ ${kpi("Most finished",fast?fast.c:0,0,"ready",fast?esc(fast.n):"–",chipC("#1","g"))}</div>
  <div class="row2">${bars(D.pm,pi,[top,top/2,0],`Machines added per month<span>by assign date</span><em>Tap a month</em>`,`<div><small>Total</small><b>${k.a}</b></div><div><small>Ready</small><b>${k.c}</b></div><div><small>Pending</small><b>${k.o}</b></div>`,99,"added")}
  ${pipeline("Ready vs pending",k.a,[["Ready",k.c,"#1fa971"],["Pending",k.o,"#e0a34a"]])}
  ${rank(R,r=>r.s,r=>`${r.c} ready · ${r.r}% done`,"Team ranking")}</div>`}
